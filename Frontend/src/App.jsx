@@ -1,0 +1,34 @@
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import Home from "./pages/Home";
+import Rules from "./pages/Rules";
+import Academic from "./pages/Academic";
+import About from "./pages/About";
+import Contact from "./pages/Contact";
+import Login from "./pages/Login";
+import Register1 from "./pages/Register1";   // ✅ fixed
+import Admin_dashboard from "./pages/Admin_dashboard";
+import Student_dashboard from "./pages/Student_dashboard";
+import Approval from "./pages/Approval";
+import Forgot from "./pages/Forgot";
+import Camera from "./pages/Camera";
+
+const router = createBrowserRouter([
+  { path: "/", element: <Home /> },
+  { path: "/rules", element: <Rules /> },
+  { path: "/academic", element: <Academic /> },
+  { path: "/login", element: <Login /> },
+  { path: "/register", element: <Register1 /> },   // ✅ fixed
+  { path: "/about", element: <About /> },
+  { path: "/contact", element: <Contact /> },
+  { path: "/admin", element: <Admin_dashboard /> },
+  { path: "/student", element: <Student_dashboard /> },
+  { path: "/admin/approval", element: <Approval /> },
+  { path: "/forgot", element: <Forgot /> },
+  { path: "/camera", element: <Camera /> }
+]);
+
+function App() {
+  return <RouterProvider router={router} />;
+}
+
+export default App;

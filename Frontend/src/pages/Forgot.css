@@ -1,0 +1,264 @@
+.forgot-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #6c4c41 0%, #4a3225 100%);
+  background-size: 400% 400%;
+  animation: gradientShift 15s ease infinite;
+  padding: 20px;
+}
+
+@keyframes gradientShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.forgot-card {
+  background: #faf8f5;
+  backdrop-filter: blur(10px);
+  padding: 40px;
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  max-width: 450px;
+  width: 100%;
+  border: 1px solid rgba(0, 0, 0, 0.1);
+}
+
+.forgot-header {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.forgot-title {
+  font-size: 32px;
+  font-weight: 700;
+  color: #4a3225;
+  margin-bottom: 8px;
+  text-shadow: none;
+}
+
+.forgot-subtitle {
+  color: #8d6e63;
+  font-size: 16px;
+}
+
+.form-group {
+  margin-bottom: 24px;
+}
+
+.form-label {
+  display: block;
+  color: #6d4c41;
+  font-size: 14px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.form-input {
+  width: 100%;
+  padding: 14px 18px;
+  border: 1px solid rgba(107, 74, 58, 0.2);
+  border-radius: 12px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 15px;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #6b4a3a;
+  box-shadow: 0 0 0 4px rgba(107, 74, 58, 0.2);
+  background: #ffffff;
+}
+
+.form-input::placeholder {
+  color: #9e9e9e;
+}
+
+.form-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.error-message {
+  background: rgba(62, 39, 35, 0.1);
+  border: 1px solid rgba(62, 39, 35, 0.3);
+  color: #3e2723; /* Dark brown/black for readability on white */
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 14px;
+  margin-bottom: 20px;
+  text-align: center;
+  font-weight: 500;
+}
+
+.submit-button {
+  width: 100%;
+  padding: 14px;
+  background: linear-gradient(135deg, #555555, #6b4a3a);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 15px rgba(109, 76, 65, 0.3);
+}
+
+.submit-button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+  background: linear-gradient(135deg, #5d4037, #3e2723);
+}
+
+.submit-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.submit-button:disabled {
+  background: linear-gradient(135deg, #8D6E63 0%, #6D4C41 100%);
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.back-link {
+  text-align: center;
+  margin-top: 24px;
+}
+
+.back-button {
+  background: none;
+  border: none;
+  color: #6b4a3a;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  text-decoration: underline;
+}
+
+.back-button:hover {
+  color: #3e2723; /* Darker brown on hover */
+  text-decoration: none;
+}
+
+/* Success State */
+.success-container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #6B4423 0%, #4a3225 100%);
+}
+
+.success-card {
+  background: rgba(62, 39, 35, 0.95); /* Dark brown for contrast */
+  backdrop-filter: blur(10px);
+  padding: 48px;
+  border-radius: 20px;
+  text-align: center;
+  max-width: 400px;
+  width: 90%;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.success-icon {
+  font-size: 64px;
+  color: #ffffff; /* Changed from cyan to white */
+  margin-bottom: 20px;
+  animation: scaleIn 0.5s ease;
+}
+
+@keyframes scaleIn {
+  0% { transform: scale(0); opacity: 0; }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.success-title {
+  font-size: 24px;
+  font-weight: 700;
+  color: #ffffff;
+  margin-bottom: 12px;
+}
+
+.success-message {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 15px;
+}
+
+/* Responsive */
+@media (max-width: 480px) {
+  .forgot-card { padding: 32px 24px; }
+  .forgot-title { font-size: 28px; }
+  .form-input { padding: 12px 14px; }
+}
+
+/* 🔹 Password Eye Toggle Styles */
+.password-group {
+  position: relative;
+}
+
+.password-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-input {
+  padding-right: 50px !important; /* Space for eye icon */
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #6c4c41;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  width: 32px;
+  height: 32px;
+}
+
+.password-toggle:hover:not(:disabled) {
+  background: rgba(108, 76, 65, 0.1);
+  color: #3e2723;
+  transform: translateY(-50%) scale(1.1);
+}
+
+.password-toggle:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 🔹 Fix email input value */
+.form-input {
+  width: 100%;
+  padding: 14px 18px;
+  border: 1px solid rgba(107, 74, 58, 0.2);
+  border-radius: 12px;
+  background: #ffffff;
+  color: #000000;
+  font-size: 15px;
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+}
+
+/* Ensure email shows correctly */
+.form-input[value=""] {
+  color: #999;
+}

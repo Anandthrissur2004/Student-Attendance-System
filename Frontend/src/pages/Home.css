@@ -1,0 +1,493 @@
+/* 🔹 Global Resets & Variables */
+:root {
+  --primary-black: #000000;
+  --secondary-bg: #f4f4f4;
+  --text-dark: #333333;
+  --hover-color: #6b4a3a;
+  --white: #ffffff;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+html, body {
+  overflow-x: hidden;
+}
+
+.home-container {
+  width: 100%;
+  min-height: 100vh;
+  background-color: var(--secondary-bg);
+  display: flex;
+  flex-direction: column;
+}
+
+/* 🔹 Top Header */
+.top-header {
+  background-color: var(--primary-black);
+  color: var(--white);
+  padding: 20px 0;
+  text-align: center;
+  position: relative;
+  z-index: 100;
+}
+
+.logo {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin: 0;
+}
+
+/* 🔹 Navbar */
+.second-navbar {
+  background-color: var(--secondary-bg);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 15px 40px;
+  border-bottom: 1px solid #e0e0e0;
+  position: relative;
+  z-index: 100;
+}
+
+.nav-link {
+  text-decoration: none;
+  color: var(--text-dark);
+  font-weight: 600;
+  font-size: 16px;
+  margin-right: 30px;
+  transition: color 0.3s ease;
+}
+
+.nav-link:hover {
+  color: var(--hover-color);
+}
+
+.login-btn {
+  margin-right: 0;
+  font-weight: 700;
+  background: linear-gradient(135deg, #555555, #6b4a3a);
+  color: var(--white) !important;
+  padding: 10px 24px;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 10px rgba(107, 74, 58, 0.3);
+}
+
+.login-btn:hover {
+  background-color: #4a3225;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 15px rgba(107, 74, 58, 0.4);
+}
+
+.login-btn::after {
+  display: none;
+}
+
+/* 🔹 Hero Section - FIXED BACKGROUND (Parallax) */
+.hero-section {
+  position: relative;
+  width: 100%;
+  height: 85vh;
+  min-height: 500px;
+  
+  /* ✅ Fixed background for parallax effect */
+  background-image: var(--hero-image);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed; /* ← KEY: Fixed background */
+  
+  border: 4px solid var(--white);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+}
+
+/* Fallback for mobile (fixed bg can cause issues on iOS) */
+@media (max-width: 768px) {
+  .hero-section {
+    background-attachment: scroll;
+  }
+}
+
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+/* 🔹 Hero Footer Links (Bottom Right) */
+.hero-footer {
+  position: absolute;
+  bottom: 50px;
+  right: 40px;
+  z-index: 10;
+  display: flex;
+  gap: 25px;
+}
+
+.footer-link {
+  text-decoration: none;
+  color: var(--white);
+  font-size: 18px;
+  font-weight: 700;
+  text-shadow: 1px 1px 4px rgba(0,0,0,0.6);
+  transition: transform 0.3s ease;
+  display: inline-block;
+}
+
+.footer-link:hover {
+  transform: translateY(-3px);
+  color: #ddd;
+}
+
+/* 🔹 Minimal Footer - SCROLLS WITH PAGE */
+.hero-minimal-footer {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.5px;
+  text-shadow: 1px 1px 3px rgba(0,0,0,0.8);
+  white-space: nowrap;
+  pointer-events: none; /* Doesn't block clicks */
+}
+
+/* 🔹 Content Section (Below Hero - Scrolls) */
+.home-content {
+  flex: 1;
+  padding: 60px 20px;
+  max-width: 1200px;
+  margin: 0 auto;
+  width: 100%;
+}
+
+.home-content h2 {
+  color: var(--text-dark);
+  font-size: 28px;
+  margin-bottom: 20px;
+}
+
+.home-content p {
+  color: #555;
+  font-size: 16px;
+  line-height: 1.8;
+  margin-bottom: 25px;
+}
+
+.academics-section {
+  margin-top: 40px;
+  padding-top: 40px;
+  border-top: 1px solid #e0e0e0;
+}
+
+.academics-list {
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.academics-list li {
+  background: var(--white);
+  padding: 20px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  border-left: 4px solid var(--hover-color);
+  font-weight: 600;
+  color: var(--text-dark);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.academics-list li:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+}
+
+/* 🔹 Scrolling Footer (Normal Flow) */
+.footer-home {
+  background: var(--primary-black);
+  color: var(--white);
+  text-align: center;
+  padding: 15px 20px;
+  font-size: 12px;
+  opacity: 0.8;
+  margin-top: auto;
+  width: 100%;
+}
+
+.footer-home p {
+  margin: 0;
+}
+
+/* 🔹 Responsive */
+@media (max-width: 768px) {
+  .second-navbar {
+    flex-direction: column;
+    gap: 15px;
+    padding: 15px;
+  }
+  
+  .nav-link {
+    margin-right: 0;
+  }
+
+  .hero-section {
+    height: 60vh;
+    min-height: 400px;
+  }
+
+  .hero-footer {
+    flex-direction: column;
+    bottom: 45px;
+    right: 20px;
+    gap: 10px;
+  }
+
+  .footer-link {
+    font-size: 16px;
+  }
+
+  .hero-minimal-footer {
+    bottom: 10px;
+    font-size: 11px;
+  }
+  
+  .home-content {
+    padding: 40px 15px;
+  }
+  
+  .home-content h2 {
+    font-size: 24px;
+  }
+  
+  .footer-home {
+    padding: 12px 15px;
+    font-size: 11px;
+  }
+}
+
+/* 🔹 AI Camera Control Panel Styles */
+.hero-content-overlay {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: var(--white);
+  width: 90%;
+  max-width: 450px;
+}
+
+.camera-control-card {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  padding: 30px;
+  width: 100%;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.camera-control-card h2 {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+  color: var(--white);
+  letter-spacing: 0.5px;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.camera-control-card p {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.75);
+  margin: 0;
+  line-height: 1.5;
+}
+
+.course-select-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+.course-select-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.course-select {
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(25, 25, 25, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.course-select:focus {
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.15);
+}
+
+.course-select option {
+  background: #1e1e1e;
+  color: var(--white);
+}
+
+.status-container {
+  display: flex;
+  justify-content: center;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 20px;
+  letter-spacing: 0.5px;
+}
+
+.status-badge.active {
+  background: rgba(46, 204, 113, 0.15);
+  color: #2ecc71;
+  border: 1px solid rgba(46, 204, 113, 0.3);
+}
+
+.status-badge.offline {
+  background: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.status-badge.active .status-dot {
+  background-color: #2ecc71;
+  animation: pulse-dot 1.8s infinite ease-in-out;
+  box-shadow: 0 0 8px #2ecc71;
+}
+
+.status-badge.offline .status-dot {
+  background-color: rgba(255, 255, 255, 0.4);
+}
+
+.camera-btn {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  letter-spacing: 0.5px;
+}
+
+.camera-btn.start {
+  background: linear-gradient(135deg, #2ecc71, #27ae60);
+  color: var(--white);
+  box-shadow: 0 4px 14px rgba(46, 204, 113, 0.35);
+}
+
+.camera-btn.start:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(46, 204, 113, 0.5);
+  filter: brightness(1.05);
+}
+
+.camera-btn.start:active {
+  transform: translateY(0);
+}
+
+.camera-btn.stop {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: var(--white);
+  box-shadow: 0 4px 14px rgba(231, 76, 60, 0.35);
+}
+
+.camera-btn.stop:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(231, 76, 60, 0.5);
+  filter: brightness(1.05);
+}
+
+.camera-btn.stop:active {
+  transform: translateY(0);
+}
+
+.camera-error-message {
+  font-size: 13px;
+  color: #ff6b6b;
+  margin: 0;
+  text-align: center;
+  background: rgba(231, 76, 60, 0.12);
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(231, 76, 60, 0.2);
+  line-height: 1.4;
+}
+
+.camera-status-message {
+  font-size: 13px;
+  color: #2ecc71;
+  margin: 0;
+  text-align: center;
+  background: rgba(46, 204, 113, 0.12);
+  padding: 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(46, 204, 113, 0.2);
+  line-height: 1.4;
+}
+
+@keyframes pulse-dot {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(0.85);
+    opacity: 0.5;
+  }
+}
