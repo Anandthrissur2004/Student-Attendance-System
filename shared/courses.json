@@ -1,0 +1,41 @@
+{
+  "courses": [
+    {
+      "code": "MCA",
+      "name": "Master of Computer Applications",
+      "duration": "2 years",
+      "focus": "Programming, software development, AI, databases and computer applications.",
+      "spreadsheetId": "1UR0Zw643YRMOd8VvXUx8pgrYtcpFI6Y3ycvGNApLUrs",
+      "semesterSheets": [
+        { "semesters": [1, 2], "gid": 0 },
+        { "semesters": [3, 4], "gid": 1500646844 },
+        { "semesters": [5, 6, 7, 8], "gid": 171610451 }
+      ]
+    },
+    {
+      "code": "M.Tech",
+      "name": "Master of Technology",
+      "duration": "2 years",
+      "focus": "Advanced engineering and technical specialisations.",
+      "spreadsheetId": "1v7BF_57vWOMl-FVd1Jqky5k20IyzEBWddOGnTOMofko",
+      "semesterSheets": [
+        { "semesters": [1, 2], "gid": 0 },
+        { "semesters": [3, 4], "gid": 1500646844 },
+        { "semesters": [5, 6, 7, 8], "gid": 171610451 }
+      ]
+    },
+    {
+      "code": "MBA",
+      "name": "Master of Business Administration",
+      "duration": "2 years",
+      "focus": "Management, finance, marketing, HR and business.",
+      "spreadsheetId": "1O_G1mSjX0nUP6mUnbeodyj4-KQRFnMePWLsUn1SGt94",
+      "semesterSheets": [
+        { "semesters": [1, 2], "gid": 0 },
+        { "semesters": [3, 4], "gid": 1500646844 },
+        { "semesters": [5, 6], "gid": 769427752 },
+        { "semesters": [7, 8, 9, 10], "gid": 779003569 }
+      ]
+    }
+  ]
+}

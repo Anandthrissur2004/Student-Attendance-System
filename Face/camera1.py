@@ -1,4 +1,5 @@
 import cv2
+import json
 import time
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -11,9 +12,6 @@ from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
-
-# MongoDB imports
-from pymongo import MongoClient
 
 # Local imports
 try:
@@ -32,12 +30,12 @@ class FaceAttendanceSystem:
     ATTENDANCE_ABSENT = "Absent"
     VALID_STATUSES = {ATTENDANCE_PRESENT, ATTENDANCE_LATE, ATTENDANCE_ABSENT}
     
-    TIME_CUTOFF = datetime.strptime("14:05", "%H:%M").time()
+    TIME_CUTOFF = datetime.strptime("08:00", "%H:%M").time()
     LATE_DURATION_MINUTES = 3
     TIMEOUT_SECONDS = 3600
     MAX_ROWS = 100
     START_ROW = 3
-    DATE_RANGE = "B2:I2"
+    DATE_RANGE = "B2:J2"
     PERCENTAGE_COLUMN = 10
     PERCENTAGE_COL_LETTER = "J"
     STATUS_SCORES = {
@@ -58,32 +56,23 @@ class FaceAttendanceSystem:
     
     def setup_config(self):
         """Setup configuration with dynamic spreadsheet selection."""
-        # Course to Spreadsheet ID Mapping
-        self.SHEET_CONFIG = {
-            "BSc Computer Science": "1UR0Zw643YRMOd8VvXUx8pgrYtcpFI6Y3ycvGNApLUrs",
-            "B.Com": "1v7BF_57vWOMl-FVd1Jqky5k20IyzEBWddOGnTOMofko",
-            "BFA": "1O_G1mSjX0nUP6mUnbeodyj4-KQRFnMePWLsUn1SGt94"
-        }
-        
-        # Get course from command line argument, default to BSc CS
         import sys
-        self.course = sys.argv[1] if len(sys.argv) > 1 else "BSc Computer Science"
-        
+        config_path = self.base_dir.parent / "shared" / "courses.json"
+        with config_path.open(encoding="utf-8") as config_file:
+            courses = json.load(config_file)["courses"]
+        self.SHEET_CONFIG = {
+            course["code"]: course["spreadsheetId"] for course in courses
+        }
+
+        self.course = sys.argv[1] if len(sys.argv) > 1 else next(iter(self.SHEET_CONFIG), "")
         if self.course not in self.SHEET_CONFIG:
-            print(f"⚠️ Warning: Course '{self.course}' not found. Defaulting to BSc CS.")
-            self.course = "BSc Computer Science"
+            valid_courses = ", ".join(self.SHEET_CONFIG)
+            raise ValueError(f"Unknown course '{self.course}'. Valid courses: {valid_courses}")
 
         self.spreadsheet_id = self.SHEET_CONFIG[self.course]
         self.credentials_path = self.base_dir / "credentials.json"
         self.token_path = self.base_dir / "token.json"
-        self.images_path = Path(r"D:\VS\SMS with Face\PROJECT\Face\images")
-        
-        # MongoDB setup
-        self.mongo_client = MongoClient("mongodb://127.0.0.1:27017/")
-        self.db = self.mongo_client["sms_db"]
-        self.students_collection = self.db["students"]
-        
-        # SMS notification is disabled
+        self.images_path = self.base_dir / "images"
     
     def _extract_spreadsheet_id(self, url: str) -> str:
         match = re.search(r"/d/([a-zA-Z0-9-_]+)", url)
@@ -195,7 +184,7 @@ class FaceAttendanceSystem:
             cv2.rectangle(overlay, (0, 0), (display_frame.shape[1], display_frame.shape[0]), (20, 20, 20), -1)
             cv2.addWeighted(overlay, 0.7, display_frame, 0.3, 0, display_frame)
             
-            text_title = "NISH AI Attendance System"
+            text_title = "CCE AI Attendance System"
             # Draw header
             cv2.putText(display_frame, text_title, (20, 35), cv2.FONT_HERSHEY_DUPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
             
@@ -373,8 +362,6 @@ class FaceAttendanceSystem:
                         if date_col:
                             self._update_cell(sheet_title, f"{date_col}{row}", status_with_time)
                         print(f"✅ {name}: {status_with_time} (Sheet: {sheet_title})")
-                        if status == self.ATTENDANCE_ABSENT:
-                            self._send_absent_whatsapp(name, today_date)
                         marked_names.add(name)
                         last_detected_student = {"name": name, "time": time.time()}
                 
@@ -428,7 +415,7 @@ class FaceAttendanceSystem:
                 cv2.circle(display_frame, (20, 28), pulse_radius, pulse_color, -1, cv2.LINE_AA)
                 cv2.circle(display_frame, (20, 28), pulse_radius + 3, pulse_color, 1, cv2.LINE_AA) # outer glow ring
                 
-                cv2.putText(display_frame, "NISH AI Attendance System", (38, 33), 
+                cv2.putText(display_frame, "CCE AI Attendance System", (38, 33),
                             cv2.FONT_HERSHEY_DUPLEX, 0.5, (255, 255, 255), 1, cv2.LINE_AA)
 
                 # --- BOTTOM BAR DETAILS ---
@@ -451,75 +438,12 @@ class FaceAttendanceSystem:
         
         finally:
             self._cleanup(marked_names, sheet_date_cols)
-    
-    def _load_env_config(self) -> dict:
-        """Load configuration from server/.env if present."""
-        env_path = self.base_dir.parent / "server" / ".env"
-        config = {}
-        if env_path.exists():
-            with open(env_path, "r", encoding="utf-8") as f:
-                for line in f:
-                    line = line.strip()
-                    if line and not line.startswith("#") and "=" in line:
-                        key, val = line.split("=", 1)
-                        config[key.strip()] = val.strip().strip('"').strip("'")
-        return config
-
-    def _send_absent_whatsapp(self, student_name: str, date_str: str):
-        """Send a WhatsApp notification to the parent of the absent student."""
-        try:
-            student = self.students_collection.find_one({"name": {"$regex": f"^{student_name}$", "$options": "i"}})
-            if student and student.get("parentPhone"):
-                parent_phone = student["parentPhone"]
-                message = f"Dear Parent, this is to inform you that your ward, {student['name']}, was marked ABSENT today ({date_str}) in our AI Attendance System."
-                
-                # Format phone number for WhatsApp (ensure country code 91 for India if 10 digits)
-                formatted_phone = parent_phone.strip()
-                if len(formatted_phone) == 10:
-                    formatted_phone = f"91{formatted_phone}"
-                
-                # Load configuration from server/.env
-                env_config = self._load_env_config()
-                whatsapp_api_url = env_config.get("WHATSAPP_API_URL", "")
-                whatsapp_token = env_config.get("WHATSAPP_TOKEN", "")
-
-                if whatsapp_api_url and whatsapp_token:
-                    import urllib.request
-                    import urllib.parse
-                    
-                    try:
-                        # Call WhatsApp API
-                        # Using form-urlencoded payload as supported by UltraMsg and Twilio
-                        payload = {
-                            'token': whatsapp_token,
-                            'to': f"+{formatted_phone}",
-                            'body': message
-                        }
-                        data = urllib.parse.urlencode(payload).encode('utf-8')
-                        req = urllib.request.Request(whatsapp_api_url, data=data)
-                        req.add_header('Content-Type', 'application/x-www-form-urlencoded')
-                        
-                        with urllib.request.urlopen(req, timeout=10) as response:
-                            res_data = response.read().decode('utf-8')
-                            print(f"✅ WhatsApp API Response: {res_data}")
-                            print(f"💬 WhatsApp alert sent to parent phone: +{formatted_phone}")
-                    except Exception as api_err:
-                        print(f"❌ Failed to send WhatsApp via API: {api_err}")
-                else:
-                    print(f"💬 [Mock WhatsApp] To +{formatted_phone}:")
-                    print(f"   \"{message}\"")
-                    print(f"ℹ️ (Configure WHATSAPP_API_URL and WHATSAPP_TOKEN in server/.env for real delivery)")
-            else:
-                print(f"⚠️ Could not find parent phone for absent student: {student_name}")
-        except Exception as e:
-            print(f"❌ Failed to send WhatsApp alert for {student_name}: {e}")
 
     def _mark_absentees(self, marked_names: Set[str], sheet_date_cols: dict):
-        """Mark undetected students as absent and send SMTP email to parents."""
+        """Mark undetected students as absent."""
         now = datetime.now()
         absent_count = 0
         marked_names_normalized = {" ".join(name.strip().lower().split()) for name in marked_names}
-        today_date = now.strftime("%d-%b-%Y")
         
         def col_to_idx(col_str: str) -> int:
             idx = 0
@@ -550,13 +474,12 @@ class FaceAttendanceSystem:
                         current_status = str(row[date_col_idx]).strip()
                     
                     if student_name_normalized not in marked_names_normalized:
-                        # Only mark as absent and send email if they don't have any status recorded already
+                        # Only mark as absent if they don't have any status recorded already
                         if not current_status or current_status.strip() == "":
                             time_value = now.strftime('%I:%M %p')
                             status_with_time = f"{self.ATTENDANCE_ABSENT} ({time_value})"
                             self._update_cell(sheet_title, f"{date_col}{row_idx}", status_with_time)
                             absent_count += 1
-                            self._send_absent_whatsapp(student_name, today_date)
         
         if absent_count:
             print(f"📝 Marked {absent_count} students absent")

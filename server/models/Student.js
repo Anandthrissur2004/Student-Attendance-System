@@ -1,4 +1,5 @@
 const mongoose = require("mongoose");
+const { COURSE_CODES } = require("../config/courses");
 
 const studentSchema = new mongoose.Schema({
   studentId: {
@@ -35,7 +36,7 @@ const studentSchema = new mongoose.Schema({
     type: String,
     required: [true, "Course is required"],
     enum: {
-      values: ["BSc Computer Science", "B.Com", "BFA"],
+      values: COURSE_CODES,
       message: "Please select a valid course"
     }
   },
@@ -58,8 +59,10 @@ const studentSchema = new mongoose.Schema({
   email: {
     type: String,
     required: [true, "Email is required"],
+    trim: true,
+    lowercase: true,
     match: [
-      /^\w+([.-]?\w+)*@\w+([.-]?\w+)*(\.\w{2,3})+$/,
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
       "Please enter valid email"
     ]
   },
@@ -68,12 +71,6 @@ const studentSchema = new mongoose.Schema({
     type: String,
     required: [true, "Parent phone is required"],
     match: [/^\d{10}$/, "Please enter valid 10-digit phone number"]
-  },
-  
-  parentEmail: {
-    type: String,
-    required: false,
-    default: ""
   },
   
   photo: { type: String, default: null },

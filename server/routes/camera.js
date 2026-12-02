@@ -2,16 +2,20 @@ const express = require("express");
 const router = express.Router();
 const { spawn, exec } = require("child_process");
 const path = require("path");
+const { COURSE_CODES, getCourse } = require("../config/courses");
 
 let cameraProcess = null;
+let cameraCourse = null;
 
 router.post("/start", (req, res) => {
   if (cameraProcess) {
     return res.status(400).json({ error: "AI camera is already running." });
   }
 
-  const { course } = req.body;
-  const courseArg = course || "BSc Computer Science";
+  const course = req.body && req.body.course;
+  if (!getCourse(course)) {
+    return res.status(400).json({ error: `Select a valid course (${COURSE_CODES.join(", ")}).` });
+  }
 
   // Dynamic paths based on project root
   const projectRoot = path.join(__dirname, "..", "..");
@@ -19,11 +23,11 @@ router.post("/start", (req, res) => {
   const scriptPath = path.join(projectRoot, "Face", "camera1.py");
   const cwd = path.join(projectRoot, "Face");
 
-  console.log(`Starting AI camera for course: ${courseArg}`);
+  console.log(`Starting AI camera for course: ${course}`);
   console.log(`Executing: ${pythonExecutable} ${scriptPath} in CWD: ${cwd}`);
 
   // Spawn the python process
-  cameraProcess = spawn(pythonExecutable, [scriptPath, courseArg], {
+  cameraProcess = spawn(pythonExecutable, [scriptPath, course], {
     cwd: cwd,
     env: {
       ...process.env,
@@ -42,14 +46,17 @@ router.post("/start", (req, res) => {
   cameraProcess.on("close", (code) => {
     console.log(`Python Camera process exited with code ${code}`);
     cameraProcess = null;
+    cameraCourse = null;
   });
 
   cameraProcess.on("error", (err) => {
     console.error(`Failed to start camera process: ${err}`);
     cameraProcess = null;
+    cameraCourse = null;
   });
 
-  return res.json({ message: "AI Camera started successfully", course: courseArg });
+  cameraCourse = course;
+  return res.json({ message: "AI Camera started successfully", course });
 });
 
 router.post("/stop", (req, res) => {
@@ -67,6 +74,7 @@ router.post("/stop", (req, res) => {
         cameraProcess.kill();
       }
       cameraProcess = null;
+      cameraCourse = null;
       return res.json({ message: "AI Camera stopped successfully" });
     });
   } catch (err) {
@@ -76,7 +84,7 @@ router.post("/stop", (req, res) => {
 });
 
 router.get("/status", (req, res) => {
-  return res.json({ running: cameraProcess !== null });
+  return res.json({ running: cameraProcess !== null, course: cameraCourse });
 });
 
 module.exports = router;

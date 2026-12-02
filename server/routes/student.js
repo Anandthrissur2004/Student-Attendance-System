@@ -4,10 +4,95 @@
   const multer = require("multer");
   const path = require("path");
   const fs = require("fs");
+  const { COURSE_CODES, COURSE_SHEETS } = require("../config/courses");
+
+  const FILE_PHOTOS_DIR = path.join(__dirname, "../../File_Photos");
+  const FACE_IMAGES_DIR = path.join(__dirname, "../../Face/images");
+  const VALID_SEMESTERS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+
+  const removeFileIfExists = (filePath) => {
+    if (filePath && fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+    }
+  };
+
+  // ✅ Shared Student Field Validator (Frontend & Backend parity)
+  const validateStudentFields = async (payload, { requireEmail = true, currentEmail = null, checkDuplicates = true } = {}) => {
+    const errors = {};
+    const name = String(payload.name || "").trim();
+    const email = String(payload.email || "").trim().toLowerCase();
+    const admissionNo = String(payload.admissionNo || "").trim().toUpperCase();
+    const course = String(payload.course || "").trim();
+    const semester = String(payload.semester || "").trim();
+    const mobile = String(payload.mobile || "").trim();
+    const parentPhone = String(payload.parentPhone || "").trim();
+
+    if (!name) {
+      errors.name = "Full name is required.";
+    } else if (!/^[A-Za-z][A-Za-z\s.'-]{2,99}$/.test(name)) {
+      errors.name = "Full name must be 3-100 characters and start with a letter.";
+    }
+
+    if (requireEmail || email) {
+      if (!email) {
+        errors.email = "Email is required.";
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        errors.email = "Please enter a valid email address.";
+      }
+    }
+
+    if (!admissionNo) {
+      errors.rollNumber = "Roll number is required.";
+    } else if (!/^[A-Za-z0-9/-]{2,30}$/.test(admissionNo)) {
+      errors.rollNumber = "Roll number must be 2-30 alphanumeric characters (letters, numbers, -, /).";
+    }
+
+    if (!COURSE_CODES.includes(course)) {
+      errors.course = `Please select a valid course (${COURSE_CODES.join(", ")}).`;
+    }
+
+    if (!VALID_SEMESTERS.includes(semester)) {
+      errors.semester = "Please select a valid semester (1st - 10th).";
+    }
+
+    if (!/^\d{10}$/.test(mobile)) {
+      errors.studentPhone = "Phone number must be exactly 10 digits.";
+    }
+
+    if (!/^\d{10}$/.test(parentPhone)) {
+      errors.parentPhone = "Parent phone number must be exactly 10 digits.";
+    }
+
+    if (checkDuplicates) {
+      if (!errors.rollNumber && admissionNo) {
+        const existingRoll = await Student.findOne({ admissionNo });
+        if (existingRoll && (!currentEmail || existingRoll.email.toLowerCase() !== currentEmail.toLowerCase())) {
+          errors.rollNumber = "This roll number is already registered.";
+        }
+      }
+      if (requireEmail && !errors.email && email) {
+        const existingEmail = await Student.findOne({ email });
+        if (existingEmail && (!currentEmail || existingEmail.email.toLowerCase() !== currentEmail.toLowerCase())) {
+          errors.email = "A student profile already exists for this email.";
+        }
+      }
+    }
+
+    return {
+      valid: Object.keys(errors).length === 0,
+      errors,
+      normalized: { name, email, admissionNo, course, semester, mobile, parentPhone }
+    };
+  };
 
   // 📁 PRIMARY STORAGE: File_Photos
   const storage = multer.diskStorage({
-    destination: "D:\\VS\\SMS with Face\\PROJECT\\File_Photos",
+    destination: (req, file, cb) => {
+      if (!fs.existsSync(FILE_PHOTOS_DIR)) {
+        fs.mkdirSync(FILE_PHOTOS_DIR, { recursive: true });
+      }
+      cb(null, FILE_PHOTOS_DIR);
+    },
     filename: (req, file, cb) => {
       // Use student name from form if available, fallback to original filename
       const studentName = req.body.name || path.parse(file.originalname).name;
@@ -35,7 +120,7 @@
   // 🔄 Copy file to Face/images folder
   const copyToFaceImages = (sourcePath, filename) => {
     try {
-      const faceImagesPath = path.join("D:\\VS\\SMS with Face\\PROJECT\\Face\\images", filename);
+      const faceImagesPath = path.join(FACE_IMAGES_DIR, filename);
       
       // Create directory if doesn't exist
       const faceDir = path.dirname(faceImagesPath);
@@ -52,6 +137,50 @@
     }
   };
 
+  // ✅ POST - Validate Student Input Fields (returns valid: true/false)
+  router.post("/validate", async (req, res) => {
+    try {
+      const {
+        field,
+        name,
+        email,
+        admissionNo,
+        course,
+        semester,
+        mobile,
+        parentPhone,
+        isEdit = false,
+        currentEmail = null
+      } = req.body;
+
+      const result = await validateStudentFields(
+        { name, email, admissionNo, course, semester, mobile, parentPhone },
+        {
+          requireEmail: !isEdit,
+          currentEmail: isEdit ? currentEmail : null,
+          checkDuplicates: true
+        }
+      );
+
+      if (field) {
+        const fieldError = result.errors[field] || null;
+        return res.json({
+          valid: !fieldError,
+          error: fieldError,
+          errors: fieldError ? { [field]: fieldError } : {}
+        });
+      }
+
+      return res.json({
+        valid: result.valid,
+        errors: result.errors
+      });
+    } catch (err) {
+      console.error("Validation error:", err);
+      res.status(500).json({ valid: false, error: "Validation service failed" });
+    }
+  });
+
   // ✅ GET - Next Student ID
   router.get("/next-id", async (req, res) => {
     try {
@@ -67,6 +196,17 @@
   // ✅ POST - Register New Student
   router.post("/", upload.single("photo"), async (req, res) => {
     try {
+      const validation = await validateStudentFields(req.body, {
+        requireEmail: true,
+        checkDuplicates: true
+      });
+
+      if (!validation.valid) {
+        removeFileIfExists(req.file?.path);
+        const firstError = Object.values(validation.errors)[0];
+        return res.status(400).json({ error: firstError, fieldErrors: validation.errors });
+      }
+
       const lastStudent = await Student.findOne().sort({ studentNumber: -1 });
       const nextNumber = lastStudent ? lastStudent.studentNumber + 1 : 1;
       const nextId = "B" + nextNumber.toString().padStart(3, "0");
@@ -74,14 +214,13 @@
       const newStudent = new Student({
         studentId: nextId,
         studentNumber: nextNumber,
-        name: req.body.name,
-        admissionNo: req.body.admissionNo,
-        course: req.body.course,
-        semester: req.body.semester,
-        mobile: req.body.mobile,
-        email: req.body.email,
-        parentPhone: req.body.parentPhone,
-        parentEmail: req.body.parentEmail,
+        name: validation.normalized.name,
+        admissionNo: validation.normalized.admissionNo,
+        course: validation.normalized.course,
+        semester: validation.normalized.semester,
+        mobile: validation.normalized.mobile,
+        email: validation.normalized.email,
+        parentPhone: validation.normalized.parentPhone,
         photo: req.file ? req.file.filename : null,
         status: "pending"
       });
@@ -95,7 +234,7 @@
       }
 
       const photoUrl = req.file ? `http://localhost:5000/uploads/${req.file.filename}` : null;
-      const fullPath = req.file ? `D:\\VS\\SMS with Face\\PROJECT\\File_Photos\\${req.file.filename}` : null;
+      const fullPath = req.file ? path.join(FILE_PHOTOS_DIR, req.file.filename) : null;
 
       res.status(201).json({
         message: "✅ Student registered successfully!",
@@ -107,7 +246,11 @@
       });
 
     } catch (err) {
+      removeFileIfExists(req.file?.path);
       console.error("Registration error:", err);
+      if (err.code === 11000) {
+        return res.status(400).json({ error: "Roll number or student ID is already registered." });
+      }
       res.status(500).json({ error: err.message });
     }
   });
@@ -115,23 +258,35 @@
   // ✅ PUT - Update Student Profile
   router.put("/email/:email", upload.single("photo"), async (req, res) => {
     try {
-      const existingStudent = await Student.findOne({ email: req.params.email });
+      const existingStudent = await Student.findOne({ email: req.params.email.toLowerCase() });
       if (!existingStudent) {
+        removeFileIfExists(req.file?.path);
         return res.status(404).json({ error: "Student not found" });
       }
 
+      const validation = await validateStudentFields(req.body, {
+        requireEmail: false,
+        currentEmail: existingStudent.email,
+        checkDuplicates: true
+      });
+
+      if (!validation.valid) {
+        removeFileIfExists(req.file?.path);
+        const firstError = Object.values(validation.errors)[0];
+        return res.status(400).json({ error: firstError, fieldErrors: validation.errors });
+      }
+
       const updateData = {
-        name: req.body.name,
-        admissionNo: req.body.admissionNo,
-        course: req.body.course,
-        semester: req.body.semester,
-        mobile: req.body.mobile,
-        parentPhone: req.body.parentPhone,
-        parentEmail: req.body.parentEmail,
+        name: validation.normalized.name,
+        admissionNo: validation.normalized.admissionNo,
+        course: validation.normalized.course,
+        semester: validation.normalized.semester,
+        mobile: validation.normalized.mobile,
+        parentPhone: validation.normalized.parentPhone
       };
 
       // If semester changed, mark as pending for admin approval
-      if (existingStudent.semester !== req.body.semester) {
+      if (existingStudent.semester !== validation.normalized.semester) {
         updateData.status = "pending";
       }
 
@@ -141,9 +296,9 @@
       }
 
       const student = await Student.findOneAndUpdate(
-        { email: req.params.email },
+        { email: existingStudent.email },
         { $set: updateData },
-        { new: true }
+        { new: true, runValidators: true }
       );
 
       res.json({
@@ -152,7 +307,11 @@
       });
 
     } catch (err) {
+      removeFileIfExists(req.file?.path);
       console.error("Update error:", err);
+      if (err.code === 11000) {
+        return res.status(400).json({ error: "This roll number is already registered." });
+      }
       res.status(500).json({ error: err.message });
     }
   });
@@ -178,31 +337,6 @@
     }
   });
 
-  // 📊 Google Sheets Mapping
-  const SHEET_CONFIG = {
-    "BSc Computer Science": "1UR0Zw643YRMOd8VvXUx8pgrYtcpFI6Y3ycvGNApLUrs",
-    "B.Com": "1v7BF_57vWOMl-FVd1Jqky5k20IyzEBWddOGnTOMofko",
-    "BFA": "1O_G1mSjX0nUP6mUnbeodyj4-KQRFnMePWLsUn1SGt94"
-  };
-
-  // 🤖 Helper to notify Google Sheets
-  // Note: student names are already managed in the attendance spreadsheet roster,
-  // so we do not append names during approval.
-  const notifyGoogleSheet = async (student) => {
-    try {
-      const spreadsheetId = SHEET_CONFIG[student.course];
-      if (!spreadsheetId) {
-        console.log(`⚠️ No spreadsheet configured for course: ${student.course}`);
-        return;
-      }
-
-      console.log(`ℹ️ Skipping name copy for ${student.name} to Google Sheet: ${student.course}`);
-      return;
-    } catch (err) {
-      console.error("❌ Failed to skip Google Sheet update:", err.message);
-    }
-  };
-
   // ✅ PUT - Approve Student
   router.put("/:id/approve", async (req, res) => {
     try {
@@ -212,9 +346,6 @@
         { new: true }
       );
       if (!student) return res.status(404).json({ error: "Student not found" });
-
-      // 🚀 Update Google Sheet automatically
-      await notifyGoogleSheet(student);
 
       res.json({ message: "✅ Student approved successfully!", student });
     } catch (err) {
@@ -263,10 +394,9 @@
   const getAttendanceFromSheet = async (student) => {
     try {
       const accessToken = await getGoogleAccessToken();
-      const spreadsheetId = SHEET_CONFIG[student.course];
+      const spreadsheetId = COURSE_SHEETS[student.course];
       if (!spreadsheetId) {
-        console.log(`⚠️ No spreadsheet configured for course: ${student.course}`);
-        return student.attendance || "0%";
+        throw new Error(`No attendance spreadsheet configured for course: ${student.course}`);
       }
 
       // 1. Get Spreadsheet Metadata to find the correct sheet title
@@ -275,9 +405,15 @@
         { headers: { Authorization: `Bearer ${accessToken}` } }
       );
       const metaData = await metaResponse.json();
+      if (!metaResponse.ok || !Array.isArray(metaData.sheets)) {
+        throw new Error(metaData.error?.message || "Failed to read attendance spreadsheet metadata");
+      }
       
       // Search across all sheets dynamically
-      const ranges = metaData.sheets.map(sheet => `'${sheet.properties.title}'!A3:L100`);
+      const ranges = metaData.sheets.map(sheet => `'${sheet.properties.title}'!A3:J100`);
+      if (ranges.length === 0) {
+        throw new Error(`No attendance tabs found for course: ${student.course}`);
+      }
       const rangesQuery = ranges.map(r => `ranges=${encodeURIComponent(r)}`).join('&');
 
       console.log(`🔍 Fetching attendance for ${student.name} across ${ranges.length} sheets`);
@@ -289,6 +425,9 @@
       );
 
       const sheetData = await sheetResponse.json();
+      if (!sheetResponse.ok) {
+        throw new Error(sheetData.error?.message || "Failed to read attendance spreadsheet values");
+      }
       const studentName = student.name.trim().toLowerCase();
       
       if (sheetData.valueRanges) {
@@ -296,7 +435,7 @@
           const rows = valueRange.values || [];
           for (const row of rows) {
             if (row[0] && row[0].trim().toLowerCase() === studentName) {
-              const percentage = row[11]; // Column L is index 11
+              const percentage = row[9]; // Column J is index 9
               console.log(`✅ Found student ${student.name} in sheet ${valueRange.range}. Percentage: ${percentage}`);
               if (percentage) {
                 return percentage;
@@ -310,7 +449,7 @@
       return student.attendance || "0%";
     } catch (err) {
       console.error("❌ Failed to fetch attendance from sheet:", err.message);
-      return student.attendance || "0%";
+      throw err;
     }
   };
 
@@ -330,7 +469,7 @@
       res.json({ attendance: student.attendance });
     } catch (err) {
       console.error("Attendance fetch error:", err);
-      res.status(500).json({ error: "Failed to fetch attendance" });
+      res.status(500).json({ error: "Failed to refresh attendance from Google Sheets" });
     }
   });
 
@@ -341,7 +480,7 @@
       const students = await Student.find();
       const attendanceMap = new Map();
 
-      await Promise.all(Object.entries(SHEET_CONFIG).map(async ([course, spreadsheetId]) => {
+      await Promise.all(Object.entries(COURSE_SHEETS).map(async ([course, spreadsheetId]) => {
         try {
           const metaResponse = await fetch(
             `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}?fields=sheets.properties`,
@@ -350,7 +489,7 @@
           const metaData = await metaResponse.json();
           if (!metaData.sheets) return;
 
-          const ranges = metaData.sheets.map(sheet => `'${sheet.properties.title}'!A3:L100`);
+          const ranges = metaData.sheets.map(sheet => `'${sheet.properties.title}'!A3:J100`);
           const rangesQuery = ranges.map(r => `ranges=${encodeURIComponent(r)}`).join('&');
 
           const sheetResponse = await fetch(
@@ -365,7 +504,7 @@
             for (const row of rows) {
               if (row[0] && row[0].trim()) {
                 const nameKey = `${course}|${row[0].trim().toLowerCase()}`;
-                const percentage = row[11] || "0%";
+                const percentage = row[9] || "0%";
                 attendanceMap.set(nameKey, percentage);
               }
             }
@@ -429,8 +568,8 @@
       // Optional: Delete photo files
       if (student.photo) {
         const paths = [
-          path.join("D:\\VS\\SMS with Face\\PROJECT\\File_Photos", student.photo),
-          path.join("D:\\VS\\SMS with Face\\PROJECT\\Face\\images", student.photo)
+          path.join(FILE_PHOTOS_DIR, student.photo),
+          path.join(FACE_IMAGES_DIR, student.photo)
         ];
         paths.forEach(p => {
           if (fs.existsSync(p)) fs.unlinkSync(p);
@@ -441,34 +580,6 @@
     } catch (err) {
       res.status(500).json({ error: "Failed to delete student" });
     }
-  });
-
-  // 🎥 Trigger Face Attendance Camera
-  router.post("/mark-attendance", async (req, res) => {
-    const { course } = req.body;
-    if (!course) return res.status(400).json({ error: "Course is required" });
-
-    const pythonPath = path.join(__dirname, "../../.venv/Scripts/python.exe"); // Adjust if using different venv
-    const scriptPath = path.join(__dirname, "../../Face/camera1.py");
-
-    console.log(`🎬 Starting Attendance Camera for: ${course}`);
-    
-    const { spawn } = require("child_process");
-    const pythonProcess = spawn(pythonPath, [scriptPath, course]);
-
-    pythonProcess.stdout.on("data", (data) => {
-      console.log(`[Camera] ${data}`);
-    });
-
-    pythonProcess.stderr.on("data", (data) => {
-      console.error(`[Camera Error] ${data}`);
-    });
-
-    pythonProcess.on("close", (code) => {
-      console.log(`[Camera] Process exited with code ${code}`);
-    });
-
-    res.json({ message: `✅ Camera started for ${course}` });
   });
 
   // ✅ GET - Today's Attendance count across all spreadsheets
@@ -486,7 +597,7 @@
       let totalPresentToday = 0;
 
       // Run spreadsheet fetching in parallel
-      await Promise.all(Object.entries(SHEET_CONFIG).map(async ([course, spreadsheetId]) => {
+      await Promise.all(Object.entries(COURSE_SHEETS).map(async ([course, spreadsheetId]) => {
         try {
           // 1. Get sheet titles
           const metaResponse = await fetch(

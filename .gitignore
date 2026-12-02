@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pkl
+venv/
+.venv/
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+token.json
+
+# MongoDB
+*.bson
+*.wt
+dump/
+
+# Private photos
+File_Photos/
+Face/images/
+
+# Node.js
+node_modules/
+dist/

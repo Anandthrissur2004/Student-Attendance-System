@@ -2,6 +2,7 @@ const express = require("express");
 const dotenv = require("dotenv");
 const cors = require("cors");
 const multer = require("multer");
+const path = require("path");
 const connectDB = require("./db/db");
 const studentRoutes = require("./routes/student");
 
@@ -19,12 +20,10 @@ app.use("/api/auth", require("./routes/auth"));
 app.use("/api/students", studentRoutes);
 app.use("/api/reports", require("./routes/report"));
 app.use("/api/camera", require("./routes/camera"));
-
-console.log("Initializing Feedback Route...");
 app.use("/api/feedback", require("./routes/feedback"));
 
 // Static files
-app.use("/uploads", express.static("D:\\VS\\SMS with Face\\PROJECT\\Face\\images"));
+app.use("/uploads", express.static(path.join(__dirname, "../Face/images")));
 
 // Multer error handler for file uploads
 app.use((err, req, res, next) => {
