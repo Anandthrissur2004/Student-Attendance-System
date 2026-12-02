@@ -25,7 +25,9 @@ const router = createBrowserRouter([
   { path: "/admin/approval", element: <Approval /> },
   { path: "/forgot", element: <Forgot /> },
   { path: "/camera", element: <Camera /> }
-]);
+], {
+  basename: "/Student-Attendance-System",
+});
 
 function App() {
   return <RouterProvider router={router} />;
