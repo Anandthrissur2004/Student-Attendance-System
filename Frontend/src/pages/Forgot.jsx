@@ -1,13 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './Forgot.css';
 
 const Forgot = () => {
-  const [formData, setFormData] = useState({
-    email: null,
+  const [formData, setFormData] = useState(() => ({
+    email: localStorage.getItem("resetEmail") || '',
     newPassword: '',
     confirmPassword: ''
-  });
+  }));
 
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -17,14 +17,6 @@ const Forgot = () => {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
-
-  // Pre-fill email from localStorage if available
-  useEffect(() => {
-    const savedEmail = localStorage.getItem("resetEmail");
-    if (savedEmail) {
-      setFormData(prev => ({ ...prev, email: savedEmail }));
-    }
-  }, []);
 
   const handleChange = (e) => {
     setFormData({

@@ -1,20 +1,17 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import "./Home.css";
+import { COURSES } from "../data/courseCatalog";
 import classroomImage from "../assets/image.png";
 
 const Home = () => {
   return (
     <div className="home-container">
 
-      {/* 🔹 Top Header */}
-      <header className="top-header">
-        <h1 className="logo">NISH</h1>
-      </header>
-
       {/* 🔹 Navbar */}
       <nav className="second-navbar">
         <div className="nav-left">
+          <span className="brand">CCE</span>
           <Link to="/" className="nav-link">Home</Link>
           <Link to="/academic" className="nav-link">Academic</Link>
           <Link to="/camera" className="nav-link">AI Camera</Link>
@@ -30,6 +27,10 @@ const Home = () => {
         style={{ '--hero-image': `url(${classroomImage})` }}
       >
         <div className="overlay"></div>
+        <div className="hero-content">
+          <span className="hero-eyebrow">Christ College of Engineering</span>
+          <h2>Learn. Innovate. Lead.</h2>
+        </div>
 
         {/* 🔹 Bottom Right Links */}
         <div className="hero-footer">
@@ -39,18 +40,17 @@ const Home = () => {
 
         {/* 🔹 Minimal Footer (Inside Hero) */}
         <div className="hero-minimal-footer">
-          © 2026 NISH
+          © 2026 CCE
         </div>
       </section>
 
       {/* 🔹 Scrollable Content (Optional) */}
       <main className="home-content">
         <div className="welcome-section">
-          <h2>Welcome to NISH</h2>
+          <h2>Welcome to CCE</h2>
           <p>
-            Welcome to our home on the web! With the start of the new academic year, our campus is bustling with activities. When NISH was established in 1997,
-            it started small but we had a big vision.
-            We are hoping to start new courses that will help people with disabilities to have higher education and also professionals to have the knowledge and expertise to serve well
+            Christ College of Engineering offers postgraduate programmes in computer applications,
+            engineering and business administration to prepare students for professional careers.
           </p>
         </div>
 
@@ -58,21 +58,19 @@ const Home = () => {
         <div className="academics-section">
           <h2>Academics</h2>
           <p>
-            Academics at NISH is unique in the sense that NISH has an integrated campus where students with hearing impairment and students with normal hearing share the same campus.
-            Bachelor’s level courses exclusively for students with hearing impairment include Degree courses in Fine Arts, Computer Science and Commerce affiliated to University of Kerala.
-            On the other hand, NISH also provides RCI approved professional courses at undergraduate level and graduate level in Audiology and Speech Language Pathology as well as diploma courses.
+            Explore the postgraduate programmes offered at CCE.
           </p>
           <ul className="academics-list">
-            <li>BSc (Computer Science) (HI)</li>
-            <li>Bachelor of Fine Arts (HI)</li>
-            <li>Bachelor of Commerce (HI)</li>
+            {COURSES.map(({ code, name }) => (
+              <li key={code}>{code} – {name}</li>
+            ))}
           </ul>
         </div>
       </main>
 
       {/* 🔹 Scrolling Footer (Bottom of Page) */}
       <footer className="footer-home">
-        <p>© 2026 NISH - National Institute of Speech & Hearing</p>
+        <p>© 2026 CCE - Christ College of Engineering</p>
       </footer>
 
     </div>

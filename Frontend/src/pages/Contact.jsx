@@ -39,10 +39,11 @@ const Contact = () => {
   };
 
   const contactInfo = [
-    { icon: "📍", label: "Address", value: "NISH, NISH Road, Sreekariyam P. O., Thiruvananthapuram,  695017" },
-    { icon: "📞", label: "Phone", value: "+91-471- 2944666" },
-    { icon: "✉️", label: "Email", value: "nishinfo@nish.ac.in" },
-    { icon: "🕐", label: "Office Hours", value: "08:30 A.M to 05:00 P.M on all working days. " }
+    { icon: "📍", label: "Address", value: "Christ College Road, Irinjalakuda, Thrissur, Kerala – 680125, India." },
+    { icon: "📞", label: "Telephone", value: "0480 2825355 | +91 8301945355" },
+    { icon: "✉️", label: "Email", value: "contact@cce.edu.in" },
+    { icon: "🌐", label: "Website", value: "www.cce.edu.in" },
+    { icon: "🕐", label: "Office Hours", value: "9:00 AM – 5:00 PM" }
   ];
 
   return (
@@ -50,7 +51,7 @@ const Contact = () => {
       
       {/* 🔹 Header */}
       <header className="contact-header">
-        <h1 className="contact-logo">NISH</h1>
+        <h1 className="contact-logo">CCE</h1>
       </header>
 
       {/* 🔹 Navbar */}
@@ -67,8 +68,8 @@ const Contact = () => {
       {/* 🔹 Hero Section */}
       <section className="contact-hero">
         <div className="hero-content">
-          <h2>Get In Touch</h2>
-          <p>We'd love to hear from you. Send us a message!</p>
+          <h2>Contact Us – Christ College of Engineering (Autonomous)</h2>
+          <p>We would love to hear from you. Send us a message!</p>
         </div>
       </section>
 
@@ -128,8 +129,9 @@ const Contact = () => {
                   >
                     <option value="" disabled>Select a subject</option>
                     <option value="Academic Programs">Academic Programs</option>
-                    <option value="Rehabilitation Services">Rehabilitation Services</option>
-                    <option value="Technical Support">Technical Support</option>
+                    <option value="Admission Enquiry">Admission Enquiry</option>
+                    <option value="Placement and Careers">Placement and Careers</option>
+                    <option value="Research and Innovation">Research and Innovation</option>
                     <option value="Feedback">Feedback</option>
                     <option value="Other">Other</option>
                   </select>
@@ -179,13 +181,13 @@ const Contact = () => {
               {/* Interactive Map */}
               <div 
                 className="map-link-card" 
-                onClick={() => window.open("https://maps.app.goo.gl/DQP7FAS6g8zcxiaZA", "_blank")}
+                onClick={() => window.open("https://www.google.com/maps/search/?api=1&query=Christ+College+of+Engineering+Irinjalakuda+Thrissur", "_blank")}
               >
                 <div className="map-accent"></div>
                 <div className="map-content">
                   <span className="map-icon">📍</span>
-                  <h4>NISH Location</h4>
-                  <p>National Institute of Speech & Hearing</p>
+                  <h4>CCE Location</h4>
+                  <p>Christ College of Engineering (Autonomous)</p>
                   <span className="view-map-btn">View on Google Maps</span>
                 </div>
               </div>
@@ -197,7 +199,7 @@ const Contact = () => {
 
       {/* 🔹 Footer */}
       <footer className="contact-footer">
-        <p>© 2026 NISH - National Institute of Speech & Hearing</p>
+        <p>© 2026 CCE - Christ College of Engineering</p>
       </footer>
 
     </div>

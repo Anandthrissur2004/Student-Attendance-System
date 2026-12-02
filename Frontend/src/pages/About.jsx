@@ -1,43 +1,33 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import "./About.css";
+import { COURSES } from "../data/courseCatalog";
 
 const About = () => {
-  const accreditations = [
-    {
-      title: "Rehabilitation Council of India",
-      badge: "Excellent",
-      desc: "Recognized as an 'Excellent' institute for disability education and rehabilitation"
-    },
-    {
-      title: "NAAC Accreditation",
-      badge: "Grade B++",
-      desc: "National Assessment and Accreditation Council certified for quality standards"
-    }
+  const visionMission = [
+    "To implement modern teaching and learning practices with qualified faculty and supportive infrastructure.",
+    "To create a quality education system that encourages students and faculty to participate in meaningful research.",
+    "To develop leadership qualities, ethical values and professionalism.",
+    "To encourage innovation, creativity and lifelong learning among students."
   ];
 
-  const activities = [
-    "Implementation of various disability-related projects of Govt. of India and Govt. of Kerala",
-    "Consultative work on policy formulation and implementation on disability as assigned by Government",
-    "Trans-disciplinary assessment and intervention for various disabilities (Communication Disorders, Autism Spectrum Disorders, Other Developmental Disabilities) by audiologists, speech-language pathologists, physiotherapists, occupational therapists, special educators, psychologists, ENT doctors and Neurologists",
-    "Early intervention programs for young hearing-impaired children before school age",
-    "Early intervention programs for young children in the Autism Spectrum",
-    "Academic programs including degree courses for Hearing Impaired students",
-    "Professional rehabilitation courses like BASLP, MSc (Audio), MSc (Speech Pathology), BOT, DECSE and DISLI",
-    "Assistive Technology (AT) assessment, implementation and follow-up",
-    "Counselling and parent guidance",
-    "Camps and outreach programs such as Public Seminars, Hands-on workshops, CRE programs",
-    "Social relevant research in the field of disability & rehabilitation",
-    "Collaborative projects with institutions in India as well as international",
-    "Faculty exchange programs with institutions working in similar areas both domestic and international",
-    "Internship and employment support for students with industrial organizations"
+  const facilities = [
+    "Modern classrooms and laboratories.",
+    "Computer laboratories with technical facilities.",
+    "Library and digital learning resources.",
+    "Seminar halls and conference facilities.",
+    "Workshops and project development facilities.",
+    "Sports and recreational facilities.",
+    "Placement and career development support.",
+    "Student clubs and technical associations."
   ];
 
-  const stats = [
-    { number: "1997", label: "Year Established" },
-    { number: "5000+", label: "Lives Impacted" },
-    { number: "15+", label: "Professional Courses" },
-    { number: "100+", label: "Expert Faculty" }
+  const coreValues = [
+    "Faith in God.",
+    "Moral uprightness.",
+    "Integrity and teamwork.",
+    "Empathy and compassion.",
+    "Innovation and professionalism."
   ];
 
   return (
@@ -45,7 +35,7 @@ const About = () => {
       
       {/* 🔹 Header */}
       <header className="about-header">
-        <h1 className="about-logo">NISH</h1>
+        <h1 className="about-logo">CCE</h1>
       </header>
 
       {/* 🔹 Navbar */}
@@ -62,8 +52,8 @@ const About = () => {
       {/* 🔹 Hero Section */}
       <section className="about-hero">
         <div className="hero-content">
-          <h2>About NISH</h2>
-          <p>National Institute of Speech & Hearing | Empowering Abilities Since 1997</p>
+          <h2>About CCE</h2>
+          <p>Christ College of Engineering | Irinjalakuda</p>
         </div>
       </section>
 
@@ -73,80 +63,130 @@ const About = () => {
         {/* Introduction Section */}
         <section className="about-section intro-section">
           <div className="section-card">
-            <h3>Who We Are</h3>
+            <h3>Introduction</h3>
             <p className="intro-text">
-              NISH is an autonomous organization registered as a society by the 
-              <strong> Social Justice Department, Government of Kerala</strong>. 
-              We are a comprehensive multi-purpose institute focusing on the 
-              <strong> identification, intervention, rehabilitation and education</strong> 
-              of individuals with disabilities.
+              Christ College of Engineering (CCE), Irinjalakuda, is an autonomous engineering institution located in Thrissur district, Kerala. The college was established in 2015 with the objective of providing quality technical education and developing skilled, responsible and innovative professionals.
             </p>
             <p className="intro-text">
-              Since our inception in 1997, NISH has made significant contributions to 
-              improving the quality of life of individuals with disabilities and has 
-              taken pioneering efforts in implementing various programs for the disabled 
-              population across the state.
+              The institution is managed by the CMI (Carmelites of Mary Immaculate) congregation under Christ Educational and Charitable Trust, Irinjalakuda. The college is affiliated with APJ Abdul Kalam Technological University (KTU), Thiruvananthapuram, and is approved by the All India Council for Technical Education (AICTE), New Delhi.
             </p>
-            <div className="inclusive-badge">
-              🌟 Inclusive Campus: Students & Staff with Diverse Abilities
-            </div>
+            <p className="intro-text">
+              Since its establishment, CCE has focused on academic excellence, technical knowledge, research, innovation and the overall development of students. Within a decade, the institution has achieved important milestones, including autonomous status and NBA accreditation for eligible programmes.
+            </p>
+            <p className="intro-text">
+              The college aims to create an educational environment where students can develop their technical abilities, communication skills, leadership qualities and professional knowledge. It encourages students to participate in academic activities, workshops, seminars, technical competitions, cultural programmes and industry-related activities.
+            </p>
           </div>
         </section>
 
-        {/* Accreditations Section */}
+        {/* Educational Approach */}
         <section className="about-section">
-          <h3 className="section-title">Our Accreditations</h3>
-          <div className="accreditations-grid">
-            {accreditations.map((acc, index) => (
-              <div key={index} className="accreditation-card">
-                <div className="badge">{acc.badge}</div>
-                <h4>{acc.title}</h4>
-                <p>{acc.desc}</p>
-              </div>
-            ))}
+          <div className="section-card">
+            <h3>Educational Approach</h3>
+            <p className="intro-text">
+              CCE follows a student-centred learning approach that combines theoretical knowledge with practical experience. The institution provides opportunities for students to improve their technical skills through laboratory sessions, projects, internships, industrial visits and research activities.
+            </p>
+            <p className="intro-text">
+              The college also encourages innovation, entrepreneurship, teamwork and problem-solving abilities. Students are motivated to work on real-world problems and develop solutions using modern technologies.
+            </p>
           </div>
         </section>
 
-        {/* Stats Section */}
-        <section className="about-section stats-section">
-          <div className="stats-grid">
-            {stats.map((stat, index) => (
-              <div key={index} className="stat-item">
-                <span className="stat-number">{stat.number}</span>
-                <span className="stat-label">{stat.label}</span>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* Activities Section */}
+        {/* Vision and Mission */}
         <section className="about-section">
-          <h3 className="section-title">Our Activities & Services</h3>
-          <div className="activities-container">
+          <div className="section-card">
+            <h3>Vision</h3>
+            <p className="intro-text">
+              To be a premier technical institution that nurtures professionally competent and socially responsible engineers through quality education, training and research.
+            </p>
+            <h3>Mission</h3>
             <ul className="activities-list">
-              {activities.map((activity, index) => (
+              {visionMission.map((item, index) => (
                 <li key={index} className="activity-item">
                   <span className="activity-bullet"></span>
-                  {activity}
+                  {item}
                 </li>
               ))}
             </ul>
           </div>
         </section>
 
-        {/* CTA Section */}
-        <section className="about-section cta-section">
-          <div className="cta-card">
-            <h3>Join Our Mission</h3>
-            <p>
-              Whether you're a student, professional, parent, or supporter — 
-              there's a place for you at NISH. Together, we can create a more 
-              inclusive world for everyone.
+        {/* Academic Programmes */}
+        <section className="about-section">
+          <h3 className="section-title">Academic Programmes</h3>
+          <div className="activities-container">
+            <ul className="activities-list">
+              {COURSES.map(({ code, name }) => (
+                <li key={code} className="activity-item">
+                  <span className="activity-bullet"></span>
+                  {code} – {name}.
+                </li>
+              ))}
+            </ul>
+          </div>
+          <p className="intro-text">
+            The programmes aim to provide students with the academic knowledge, technical expertise and professional skills required to succeed in their respective fields.
+          </p>
+        </section>
+
+        {/* Infrastructure */}
+        <section className="about-section">
+          <h3 className="section-title">Infrastructure and Facilities</h3>
+          <div className="activities-container">
+            <ul className="activities-list">
+              {facilities.map((facility, index) => (
+                <li key={index} className="activity-item">
+                  <span className="activity-bullet"></span>
+                  {facility}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* Additional Sections */}
+        <section className="about-section">
+          <div className="section-card">
+            <h3>Placement and Career Development</h3>
+            <p className="intro-text">
+              CCE focuses on preparing students for professional careers through placement training programmes and student enrichment programmes. These initiatives help students improve their technical knowledge, aptitude, communication, interview skills and professional behaviour.
             </p>
-            <div className="cta-buttons">
-              <Link to="/contact" className="cta-btn primary">Contact Us</Link>
-              <Link to="/academic" className="cta-btn secondary">View Programs</Link>
-            </div>
+            <p className="intro-text">
+              The institution provides opportunities for students to interact with industries, participate in internships and attend career development sessions. Students are encouraged to develop the skills required for employment in national and international organisations.
+            </p>
+
+            <h3>Research and Innovation</h3>
+            <p className="intro-text">
+              Research and innovation are important parts of the institution's academic activities. Students and faculty are encouraged to explore emerging technologies, participate in technical events, develop innovative projects and work collaboratively.
+            </p>
+            <p className="intro-text">
+              The college promotes areas such as Artificial Intelligence, Machine Learning, Data Science, Cybersecurity, Internet of Things, Robotics and other emerging technologies.
+            </p>
+
+            <h3>Student Development and Activities</h3>
+            <p className="intro-text">
+              CCE believes that education is not limited to classroom learning. Students are encouraged to participate in technical clubs, cultural programmes, sports, workshops, seminars, social activities and leadership programmes.
+            </p>
+            <p className="intro-text">
+              These activities help students improve their confidence, creativity, teamwork, communication and decision-making abilities.
+            </p>
+
+            <h3>Core Values</h3>
+            <ol className="activities-list">
+              {coreValues.map((value, index) => (
+                <li key={index} className="activity-item">{value}</li>
+              ))}
+            </ol>
+
+            <h3>Quality Policy</h3>
+            <p className="intro-text">
+              Christ College of Engineering is committed to achieving excellence in higher education by providing a supportive environment for students and faculty. The institution focuses on quality education, ethical values, continuous improvement in teaching and learning practices, and the holistic development of students to meet the changing needs of industry and society.
+            </p>
+
+            <h3>Conclusion</h3>
+            <p className="intro-text">
+              Christ College of Engineering aims to develop competent professionals who can contribute positively to society and the nation. Through quality education, modern technology, research opportunities, industry interaction and extracurricular activities, the institution strives to prepare students for the challenges of the professional world.
+            </p>
           </div>
         </section>
 
@@ -154,8 +194,8 @@ const About = () => {
 
       {/* 🔹 Footer */}
       <footer className="about-footer">
-        <p>© 2026 NISH - National Institute of Speech & Hearing</p>
-        <p className="footer-sub">Registered Society | Social Justice Department, Govt. of Kerala</p>
+        <p>© 2026 CCE - Christ College of Engineering</p>
+        <p className="footer-sub">Irinjalakuda | Thrissur District, Kerala</p>
       </footer>
 
     </div>

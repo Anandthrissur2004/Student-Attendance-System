@@ -86,7 +86,7 @@
 
 .course-select:focus {
   border-color: var(--hover-color);
-  box-shadow: 0 0 0 3px rgba(107, 74, 58, 0.15);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
 }
 
 .status-container {
@@ -198,61 +198,6 @@
   border-radius: 8px;
   border: 1px solid rgba(46, 125, 50, 0.15);
   line-height: 1.5;
-}
-
-/* 🔹 Info / Instructions Section */
-.camera-info-section {
-  display: flex;
-  flex-direction: column;
-}
-
-.info-card {
-  background: #ffffff;
-  border: 1px solid #e0e0e0;
-  border-radius: 16px;
-  padding: 35px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
-}
-
-.info-card h3 {
-  font-size: 20px;
-  color: var(--text-dark);
-  margin-bottom: 25px;
-  font-weight: 700;
-  border-bottom: 2px solid var(--secondary-bg);
-  padding-bottom: 10px;
-}
-
-.instruction-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.instruction-list li {
-  font-size: 15px;
-  color: #555;
-  line-height: 1.6;
-  display: flex;
-  align-items: flex-start;
-  gap: 15px;
-}
-
-.step-num {
-  background: var(--secondary-bg);
-  color: var(--hover-color);
-  font-weight: 700;
-  font-size: 14px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
 }
 
 @keyframes pulse-dot {

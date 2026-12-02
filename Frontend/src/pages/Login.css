@@ -1,9 +1,9 @@
-/* 🔹 Base & Container */
+/* 🔹 Base & Container - Modern Indigo & Teal Theme */
 .login-container {
   min-height: 100vh;
   width: 100%;
-  background-color: #6b4a3a;
-  background-image: linear-gradient(160deg, #6b4a3a 0%, #4a3225 100%);
+  background-color: #0b1f3a;
+  background-image: none;
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -11,10 +11,10 @@
 
 /* 🔹 Header */
 .login-header {
-  background: #000000;
+  background: #0b1f3a;
   text-align: center;
   padding: 18px 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
 .login-logo {
@@ -31,15 +31,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #f5f5f5;
+  background: #f8fafc;
   padding: 16px 40px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
 .login-navbar a {
   text-decoration: none;
   font-weight: 600;
-  color: #180202;
+  color: #1e293b;
   padding: 8px 12px;
   border-radius: 6px;
   transition: all 0.25s ease;
@@ -47,11 +47,10 @@
 
 .nav-left a { margin-right: 20px; }
 
-/* Navbar hover/active changed to Dark Brown for visibility on light background */
 .login-navbar a:hover,
 .login-navbar a.active {
-  color: #4a3225;
-  background: rgba(74, 50, 37, 0.1);
+  color: #1d4ed8;
+  background: rgba(79, 70, 229, 0.1);
 }
 
 /* 🔹 Main Content */
@@ -69,16 +68,15 @@
 
 /* 🔹 Login Card */
 .login-card {
-  background: #faf8f5;
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(0, 0, 0, 0.1);
+  background: #ffffff;
+  border: 1px solid rgba(226, 232, 240, 0.9);
   border-radius: 20px;
   padding: 45px 40px;
   width: 100%;
   max-width: 480px;
-  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.35);
   animation: slideUp 0.5s ease-out;
-  color: #5d4037;
+  color: #1e293b;
 }
 
 @keyframes slideUp {
@@ -95,15 +93,15 @@
   font-size: 32px;
   font-weight: 700;
   margin-bottom: 8px;
-  color: #4a3225;
+  color: #1e3a8a;
   margin-top: 0;
 }
 
 .login-card-header p {
   font-size: 15px;
-  opacity: 0.85;
+  opacity: 0.9;
   margin: 0;
-  color: #8d6e63;
+  color: #64748b;
 }
 
 /* 🔹 Messages */
@@ -118,9 +116,9 @@
 }
 
 .error-message {
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid #ef4444;
-  color: #fca5a5;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
 }
 
 @keyframes shake {
@@ -145,9 +143,8 @@
 .form-group label {
   font-size: 14px;
   font-weight: 600;
-  opacity: 0.9;
   margin-left: 4px;
-  color: #6d4c41;
+  color: #334155;
 }
 
 .input-wrapper {
@@ -161,23 +158,23 @@
   width: 100%;
   padding: 14px 18px;
   background: #ffffff;
-  border: 1px solid rgba(107, 74, 58, 0.2);
+  border: 1.5px solid #cbd5e1;
   border-radius: 12px;
-  color: #000000;
+  color: #1e3a8a;
   font-size: 15px;
   transition: all 0.25s ease;
   box-sizing: border-box;
 }
 
 .form-group input::placeholder {
-  color: #9e9e9e;
+  color: #94a3b8;
 }
 
 .form-group input:focus {
   outline: none;
-  border-color: #6b4a3a;
+  border-color: #1d4ed8;
   background: #ffffff;
-  box-shadow: 0 0 0 4px rgba(107, 74, 58, 0.2);
+  box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.16);
 }
 
 /* Password Toggle Button */
@@ -194,11 +191,12 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9e9e9e;
+  color: #64748b;
 }
 
 .toggle-password:hover {
   opacity: 1;
+  color: #1d4ed8;
 }
 
 /* 🔹 Form Options - Forgot Password */
@@ -209,34 +207,34 @@
 }
 
 .forgot-link {
-  color: #6b4a3a;
+  color: #1d4ed8;
   text-decoration: none;
   font-size: 14px;
-  font-weight: 500;
-  transition: opacity 0.2s ease;
+  font-weight: 600;
+  transition: color 0.2s ease;
 }
 
 .forgot-link:hover {
-  opacity: 0.8;
+  color: #1d4ed8;
   text-decoration: underline;
 }
 
 /* 🔹 Register Link */
 .register-link {
-  color: #6b4a3a;
+  color: #1d4ed8;
   text-decoration: none;
   font-weight: 600;
 }
 
 .register-link:hover {
+  color: #1d4ed8;
   text-decoration: underline;
 }
 
 /* 🔹 Submit Button */
 .login-btn {
   padding: 16px;
-  /* Grey and Brown Gradient */
-  background: linear-gradient(135deg, #555555, #6b4a3a);
+  background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
   color: #ffffff;
   border: none;
   border-radius: 12px;
@@ -251,11 +249,13 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.3);
 }
 
 .login-btn:hover:not(:disabled) {
-  transform: translateY(-3px);
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.15);
+  background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(13, 148, 136, 0.35);
 }
 
 .login-btn:disabled {
@@ -283,18 +283,7 @@
   margin-top: 30px;
   text-align: center;
   font-size: 14px;
-  opacity: 0.9;
-  color: #8d6e63;
-}
-
-.register-link {
-  color: #6b4a3a;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.register-link:hover {
-  text-decoration: underline;
+  color: #64748b;
 }
 
 /* 🔹 Responsive */

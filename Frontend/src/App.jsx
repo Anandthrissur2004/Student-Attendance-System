@@ -5,7 +5,7 @@ import Academic from "./pages/Academic";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
 import Login from "./pages/Login";
-import Register1 from "./pages/Register1";   // ✅ fixed
+import Register from "./pages/Register";   // ✅ fixed
 import Admin_dashboard from "./pages/Admin_dashboard";
 import Student_dashboard from "./pages/Student_dashboard";
 import Approval from "./pages/Approval";
@@ -17,7 +17,7 @@ const router = createBrowserRouter([
   { path: "/rules", element: <Rules /> },
   { path: "/academic", element: <Academic /> },
   { path: "/login", element: <Login /> },
-  { path: "/register", element: <Register1 /> },   // ✅ fixed
+  { path: "/register", element: <Register /> },   // ✅ fixed
   { path: "/about", element: <About /> },
   { path: "/contact", element: <Contact /> },
   { path: "/admin", element: <Admin_dashboard /> },

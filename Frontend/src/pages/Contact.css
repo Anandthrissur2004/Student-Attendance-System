@@ -1,9 +1,9 @@
-/* 🔹 Base & Container */
+/* 🔹 Base & Container - Modern Indigo & Teal Theme */
 .contact-container {
   min-height: 100vh;
   width: 100%;
-  background-color: #6b4a3a;
-  background-image: linear-gradient(160deg, #6b4a3a 0%, #4a3225 100%);
+  background-color: #0b1f3a;
+  background-image: none;
   color: #ffffff;
   display: flex;
   flex-direction: column;
@@ -11,10 +11,10 @@
 
 /* 🔹 Header */
 .contact-header {
-  background: #000000;
+  background: #0b1f3a;
   text-align: center;
   padding: 18px 0;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
 }
 
 .contact-logo {
@@ -30,15 +30,15 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: #f5f5f5;
+  background: #f8fafc;
   padding: 16px 40px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
 }
 
 .contact-navbar a {
   text-decoration: none;
   font-weight: 600;
-  color: #333333;
+  color: #1e293b;
   padding: 8px 12px;
   border-radius: 6px;
   transition: all 0.25s ease;
@@ -46,15 +46,14 @@
 
 .nav-left a { margin-right: 20px; }
 
-/* Hover changed from Blue to Dark Brown for contrast on light navbar */
 .contact-navbar a:hover {
-  color: #4a3225;
-  background: rgba(74, 50, 37, 0.1);
+  color: #1d4ed8;
+  background: rgba(79, 70, 229, 0.1);
 }
 
 /* 🔹 Hero Section */
 .contact-hero {
-  background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.4)), 
+  background: linear-gradient(rgba(15, 23, 42, 0.65), rgba(49, 46, 129, 0.7)), 
               url('../assets/contact-hero.jpg');
   background-size: cover;
   background-position: center;
@@ -74,7 +73,7 @@
   font-size: 19px;
   opacity: 0.95;
   font-weight: 300;
-  color: #ffffff;
+  color: #e2e8f0;
 }
 
 /* 🔹 Main Content */
@@ -96,10 +95,10 @@
 /* 🔹 Form Card */
 .form-card {
   background: #ffffff;
-  border: 1px solid #e0e0e0;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 40px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 12px 35px rgba(15, 23, 42, 0.2);
   animation: fadeInUp 0.5s ease-out;
 }
 
@@ -111,7 +110,7 @@
 .form-card h3 {
   font-size: 26px;
   margin-bottom: 25px;
-  color: #111111;
+  color: #1e3a8a;
   position: relative;
   padding-bottom: 12px;
 }
@@ -123,13 +122,13 @@
   left: 0;
   width: 50px;
   height: 3px;
-  background: #4a3225;
+  background: linear-gradient(90deg, #1e3a8a, #1d4ed8);
   border-radius: 2px;
 }
 
 .success-message {
-  background: rgba(34, 197, 94, 0.1);
-  border: 1px solid #22c55e;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
   color: #15803d;
   padding: 12px 20px;
   border-radius: 8px;
@@ -139,8 +138,8 @@
 }
 
 .error-message {
-  background: rgba(239, 68, 68, 0.1);
-  border: 1px solid #ef4444;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
   color: #b91c1c;
   padding: 12px 20px;
   border-radius: 8px;
@@ -170,9 +169,8 @@
 .form-group label {
   font-size: 14px;
   font-weight: 600;
-  opacity: 0.95;
   margin-left: 4px;
-  color: #333333;
+  color: #334155;
 }
 
 .form-group input,
@@ -180,31 +178,31 @@
 .form-group textarea {
   width: 100%;
   padding: 14px 18px;
-  background: #fdfdfd;
-  border: 1px solid #dcdcdc;
+  background: #ffffff;
+  border: 1.5px solid #cbd5e1;
   border-radius: 10px;
-  color: #111111;
+  color: #1e3a8a;
   font-size: 15px;
   transition: all 0.25s ease;
 }
 
 .form-group select option {
   background-color: #ffffff;
-  color: #111111;
+  color: #1e3a8a;
 }
 
 .form-group input::placeholder,
 .form-group textarea::placeholder {
-  color: #888888;
+  color: #94a3b8;
 }
 
 .form-group input:focus,
 .form-group select:focus,
 .form-group textarea:focus {
   outline: none;
-  border-color: #4a3225;
+  border-color: #1d4ed8;
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(74, 50, 37, 0.15);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
 }
 
 .form-group textarea {
@@ -214,7 +212,7 @@
 
 .submit-btn {
   padding: 16px 32px;
-  background: #4a3225;
+  background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
   color: #ffffff;
   border: none;
   border-radius: 10px;
@@ -225,12 +223,13 @@
   margin-top: 10px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.25);
 }
 
 .submit-btn:hover:not(:disabled) {
-  background: #5d4037;
+  background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(74, 50, 37, 0.35);
+  box-shadow: 0 10px 25px rgba(13, 148, 136, 0.35);
 }
 
 .submit-btn:disabled {
@@ -242,17 +241,17 @@
 /* 🔹 Contact Info Card */
 .contact-info-card {
   background: #ffffff;
-  border: 1px solid #e0e0e0;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 40px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 12px 35px rgba(15, 23, 42, 0.2);
   animation: fadeInUp 0.5s ease-out 0.1s backwards;
 }
 
 .contact-info-card h3 {
   font-size: 26px;
   margin-bottom: 25px;
-  color: #111111;
+  color: #1e3a8a;
   position: relative;
   padding-bottom: 12px;
 }
@@ -264,7 +263,7 @@
   left: 0;
   width: 50px;
   height: 3px;
-  background: #4a3225;
+  background: linear-gradient(90deg, #1e3a8a, #1d4ed8);
   border-radius: 2px;
 }
 
@@ -298,24 +297,24 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: #555555;
+  color: #64748b;
 }
 
 .contact-info-value {
   font-size: 16px;
   font-weight: 600;
   line-height: 1.4;
-  color: #111111;
+  color: #1e3a8a;
 }
 
 /* 🔹 Map Link Card */
 .map-link-card {
-  background: #fdfdfd;
+  background: #f8fafc;
   border-radius: 12px;
   padding: 0;
   overflow: hidden;
   position: relative;
-  border: 1px solid #e0e0e0;
+  border: 1px solid #e2e8f0;
   cursor: pointer;
   transition: all 0.3s ease;
 }
@@ -323,12 +322,12 @@
 .map-link-card:hover {
   transform: translateY(-5px);
   background: #ffffff;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 10px 25px rgba(79, 70, 229, 0.15);
 }
 
 .map-accent {
   height: 6px;
-  background: #4a3225;
+  background: linear-gradient(90deg, #1e3a8a, #1d4ed8);
   width: 100%;
 }
 
@@ -345,41 +344,41 @@
 
 .map-content h4 {
   font-size: 20px;
-  color: #111111;
+  color: #1e3a8a;
   margin-bottom: 5px;
 }
 
 .map-content p {
   font-size: 14px;
   margin-bottom: 20px;
-  color: #555555;
+  color: #64748b;
 }
 
 .view-map-btn {
   display: inline-block;
   padding: 10px 20px;
   background: #ffffff;
-  border: 1px solid #4a3225;
+  border: 1.5px solid #1d4ed8;
   border-radius: 6px;
   font-size: 14px;
   font-weight: 600;
-  color: #4a3225;
+  color: #1d4ed8;
   transition: all 0.3s ease;
 }
 
 .map-link-card:hover .view-map-btn {
-  background: #4a3225;
+  background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+  border-color: transparent;
   color: #ffffff;
 }
 
 /* 🔹 Footer */
 .contact-footer {
-  background: #000000;
+  background: #1e3a8a;
   text-align: center;
   padding: 20px;
   font-size: 14px;
-  opacity: 0.8;
-  color: #ffffff;
+  color: #94a3b8;
 }
 
 /* 🔹 Responsive */
@@ -392,7 +391,7 @@
   .hero-content h2 { font-size: 32px; }
   .hero-content p { font-size: 17px; }
   
-  .form-card, .info-card { padding: 30px 25px; }
+  .form-card, .contact-info-card { padding: 30px 25px; }
 }
 
 @media (max-width: 480px) {
@@ -404,7 +403,7 @@
   
   .nav-left a { margin-right: 0; }
   
-  .form-card, .info-card { padding: 25px 20px; }
+  .form-card, .contact-info-card { padding: 25px 20px; }
   
   .submit-btn { width: 100%; }
 }

@@ -43,8 +43,6 @@ const Login = () => {
         form
       );
 
-      console.log("User role:", data.user?.role); // 👈 here
-      const role = data.user?.role?.toLowerCase();
       localStorage.setItem("token", data.token);
       
       // Save basic user info
@@ -64,11 +62,10 @@ const Login = () => {
           localStorage.setItem("studentSemester", studentData.semester);
           localStorage.setItem("studentPhone", studentData.mobile);
           localStorage.setItem("studentParentPhone", studentData.parentPhone);
-          localStorage.setItem("studentParentEmail", studentData.parentEmail || "");
           if (studentData.photo) {
             localStorage.setItem("studentPassportPhoto", `http://localhost:5000/uploads/${studentData.photo}`);
           }
-        } catch (err) {
+        } catch {
           // If 404, they haven't registered their student profile yet. Clear old data.
           localStorage.removeItem("studentId");
           localStorage.removeItem("studentRoll");
@@ -76,7 +73,6 @@ const Login = () => {
           localStorage.removeItem("studentSemester");
           localStorage.removeItem("studentPhone");
           localStorage.removeItem("studentParentPhone");
-          localStorage.removeItem("studentParentEmail");
           localStorage.removeItem("studentPassportPhoto");
         }
       }
@@ -132,7 +128,7 @@ const Login = () => {
 
       {/* 🔹 Header */}
       <header className="login-header">
-        <h1 className="login-logo">NISH</h1>
+        <h1 className="login-logo">CCE</h1>
       </header>
 
       {/* 🔹 Navbar */}
@@ -152,7 +148,7 @@ const Login = () => {
 
           <div className="login-card-header">
             <h2>Welcome Back</h2>
-            <p>Sign in to your NISH account</p>
+            <p>Sign in to your CCE account</p>
           </div>
 
           {/* Error Message */}

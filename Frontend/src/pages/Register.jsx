@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import axios from "axios";
-import "./Register1.css"; 
+import "./Register.css"; 
 
 const Register = () => {
   const navigate = useNavigate();
@@ -164,7 +164,7 @@ const Register = () => {
       
       {/* 🔹 Header */}
       <header className="register-header">
-        <h1 className="register-logo">NISH</h1>
+        <h1 className="register-logo">CCE</h1>
       </header>
 
       {/* 🔹 Navbar */}
@@ -184,7 +184,7 @@ const Register = () => {
           
           <div className="register-card-header">
             <h2>Create Account</h2>
-            <p>Join the NISH community</p>
+            <p>Join the CCE community</p>
           </div>
 
           {/* Status Messages */}
@@ -360,7 +360,7 @@ const Register = () => {
 
       {/* 🔹 Page Footer */}
       <footer className="register-footer-bar">
-        <p>© 2026 NISH - National Institute of Speech & Hearing</p>
+        <p>© 2026 CCE - Christ College of Engineering</p>
       </footer>
 
     </div>

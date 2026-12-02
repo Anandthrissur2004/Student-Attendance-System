@@ -1,7 +1,77 @@
-import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useRef } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./Student_dashboard.css";
+import { RulesContent } from "./Rules";
+import { COURSE_CODES as VALID_COURSES, COURSES, getCourseSheetUrl } from "../data/courseCatalog";
+
+const VALID_SEMESTERS = ["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"];
+
+const validateStudentField = (field, value, { isEdit = false, hasExistingPhoto = false } = {}) => {
+  switch (field) {
+    case "name": {
+      const trimmed = String(value || "").trim();
+      if (!trimmed) return "Full name is required.";
+      if (!/^[A-Za-z][A-Za-z\s.'-]{2,99}$/.test(trimmed)) {
+        return "Must be 3-100 letters (start with a letter).";
+      }
+      return "";
+    }
+    case "email": {
+      const trimmed = String(value || "").trim();
+      if (!trimmed) return "Email is required.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+        return "Please enter a valid email address.";
+      }
+      return "";
+    }
+    case "rollNumber": {
+      const trimmed = String(value || "").trim();
+      if (!trimmed) return "Roll number is required.";
+      if (!/^[A-Za-z0-9/-]{2,30}$/.test(trimmed)) {
+        return "Must be 2-30 alphanumeric characters (- or / allowed).";
+      }
+      return "";
+    }
+    case "course":
+      return VALID_COURSES.includes(value) ? "" : "Please select a valid course.";
+    case "semester":
+      return VALID_SEMESTERS.includes(value) ? "" : "Please select a valid semester.";
+    case "studentPhone":
+    case "parentPhone": {
+      const trimmed = String(value || "").trim();
+      if (!trimmed) return "Phone number is required.";
+      if (!/^\d{10}$/.test(trimmed)) return "Must be exactly 10 digits.";
+      return "";
+    }
+    case "passportPhoto": {
+      if (!value) {
+        return !isEdit && !hasExistingPhoto ? "Passport photo is required." : "";
+      }
+      const allowedTypes = ["image/jpeg", "image/png", "image/jpg"];
+      if (!allowedTypes.includes(value.type)) {
+        return "Only JPG or PNG image files are allowed.";
+      }
+      if (value.size > 2 * 1024 * 1024) {
+        return "Photo must be 2MB or smaller.";
+      }
+      return "";
+    }
+    default:
+      return "";
+  }
+};
+
+const VALID_FEEDBACK_LABELS = {
+  name: "Valid full name",
+  email: "Valid email address",
+  rollNumber: "Valid roll number",
+  course: "Valid course selected",
+  semester: "Valid semester selected",
+  studentPhone: "Valid 10-digit phone number",
+  parentPhone: "Valid 10-digit phone number",
+  passportPhoto: "Valid photo selected"
+};
 
 const Student_dashboard = () => {
   const navigate = useNavigate();
@@ -13,7 +83,7 @@ const Student_dashboard = () => {
     navigate("/login");
   };
 
-  // Student data (mock)
+  // Student data
   const [studentInfo, setStudentInfo] = useState({
     name: localStorage.getItem("studentName") || "",
     email: localStorage.getItem("studentEmail") || "",
@@ -23,30 +93,225 @@ const Student_dashboard = () => {
     semester: localStorage.getItem("studentSemester") || null,
     studentPhone: localStorage.getItem("studentPhone") || null,
     parentPhone: localStorage.getItem("studentParentPhone") || null,
-    parentEmail: localStorage.getItem("studentParentEmail") || "",
     passportPhoto: localStorage.getItem("studentPassportPhoto") || null,
     attendance: localStorage.getItem("studentAttendance") || "0%"
   });
+  const [attendanceSyncError, setAttendanceSyncError] = useState("");
 
   const [nextStudentId, setNextStudentId] = useState("");
   const [isEditing, setIsEditing] = useState(false);
   const [feedbacks, setFeedbacks] = useState([]);
+
+  // Registration form controlled state + validation
+  const [regForm, setRegForm] = useState(() => ({
+    name: localStorage.getItem("studentName") || "",
+    email: localStorage.getItem("studentEmail") || "",
+    rollNumber: localStorage.getItem("studentRoll") || "",
+    course: localStorage.getItem("studentCourse") || "",
+    semester: localStorage.getItem("studentSemester") || "",
+    studentPhone: localStorage.getItem("studentPhone") || "",
+    parentPhone: localStorage.getItem("studentParentPhone") || ""
+  }));
+  const [regPhoto, setRegPhoto] = useState(null);
+  const [regTouched, setRegTouched] = useState(() => ({
+    name: Boolean(localStorage.getItem("studentName")),
+    email: Boolean(localStorage.getItem("studentEmail"))
+  }));
+  const [regErrors, setRegErrors] = useState(() => ({
+    name: localStorage.getItem("studentName") ? validateStudentField("name", localStorage.getItem("studentName")) : "",
+    email: localStorage.getItem("studentEmail") ? validateStudentField("email", localStorage.getItem("studentEmail")) : ""
+  }));
+  const [regBackendValid, setRegBackendValid] = useState({});
+  const [regSubmitMsg, setRegSubmitMsg] = useState({ type: "", text: "" });
+
+  // Edit profile form controlled state + validation
+  const [editForm, setEditForm] = useState({
+    name: "",
+    rollNumber: "",
+    course: "",
+    semester: "",
+    studentPhone: "",
+    parentPhone: ""
+  });
+  const [editPhoto, setEditPhoto] = useState(null);
+  const [editTouched, setEditTouched] = useState({});
+  const [editErrors, setEditErrors] = useState({});
+  const [editBackendValid, setEditBackendValid] = useState({});
+  const [editSubmitMsg, setEditSubmitMsg] = useState({ type: "", text: "" });
+
+  const validationTimers = useRef({});
+
+  const startEditingProfile = () => {
+    const initial = {
+      name: studentInfo.name || "",
+      rollNumber: studentInfo.rollNumber || "",
+      course: studentInfo.course || "",
+      semester: studentInfo.semester || "",
+      studentPhone: studentInfo.studentPhone || "",
+      parentPhone: studentInfo.parentPhone || ""
+    };
+    setEditForm(initial);
+    setEditPhoto(null);
+    setEditSubmitMsg({ type: "", text: "" });
+    const initialTouched = {};
+    const initialErrors = {};
+    Object.entries(initial).forEach(([key, val]) => {
+      initialTouched[key] = Boolean(val);
+      if (val) {
+        initialErrors[key] = validateStudentField(key, val, { isEdit: true });
+      }
+    });
+    setEditTouched(initialTouched);
+    setEditErrors(initialErrors);
+    setEditBackendValid({});
+    setIsEditing(true);
+  };
+
+  const triggerBackendFieldCheck = (mode, field, value, currentForm) => {
+    const backendFieldMap = {
+      name: "name",
+      email: "email",
+      rollNumber: "admissionNo",
+      course: "course",
+      semester: "semester",
+      studentPhone: "mobile",
+      parentPhone: "parentPhone"
+    };
+    const apiField = backendFieldMap[field];
+    if (!apiField) return;
+
+    const timerKey = `${mode}_${field}`;
+    if (validationTimers.current[timerKey]) {
+      clearTimeout(validationTimers.current[timerKey]);
+    }
+
+    validationTimers.current[timerKey] = setTimeout(async () => {
+      try {
+        const res = await axios.post("http://localhost:5000/api/students/validate", {
+          field: field === "rollNumber" ? "rollNumber" : field,
+          name: currentForm.name,
+          email: currentForm.email || studentInfo.email,
+          admissionNo: currentForm.rollNumber,
+          course: currentForm.course,
+          semester: currentForm.semester,
+          mobile: currentForm.studentPhone,
+          parentPhone: currentForm.parentPhone,
+          isEdit: mode === "edit",
+          currentEmail: mode === "edit" ? studentInfo.email : null
+        });
+
+        if (mode === "reg") {
+          setRegBackendValid(prev => ({ ...prev, [field]: Boolean(res.data.valid) }));
+          if (!res.data.valid && res.data.error) {
+            setRegErrors(prev => ({ ...prev, [field]: res.data.error }));
+          }
+        } else {
+          setEditBackendValid(prev => ({ ...prev, [field]: Boolean(res.data.valid) }));
+          if (!res.data.valid && res.data.error) {
+            setEditErrors(prev => ({ ...prev, [field]: res.data.error }));
+          }
+        }
+      } catch {
+        // Keep client-side validation result if backend check is unreachable
+      }
+    }, 250);
+  };
+
+  const handleRegFieldChange = (e) => {
+    const { name, value } = e.target;
+    const nextValue = (name === "studentPhone" || name === "parentPhone")
+      ? value.replace(/\D/g, "").slice(0, 10)
+      : value;
+
+    const updatedForm = { ...regForm, [name]: nextValue };
+    setRegForm(updatedForm);
+    setRegTouched(prev => ({ ...prev, [name]: true }));
+    setRegSubmitMsg({ type: "", text: "" });
+
+    const clientErr = validateStudentField(name, nextValue, {
+      isEdit: false,
+      hasExistingPhoto: Boolean(studentInfo.passportPhoto)
+    });
+    setRegErrors(prev => ({ ...prev, [name]: clientErr }));
+
+    if (!clientErr) {
+      triggerBackendFieldCheck("reg", name, nextValue, updatedForm);
+    } else {
+      setRegBackendValid(prev => ({ ...prev, [name]: false }));
+    }
+  };
+
+  const handleRegPhotoChange = (e) => {
+    const file = e.target.files[0] || null;
+    setRegPhoto(file);
+    setRegTouched(prev => ({ ...prev, passportPhoto: true }));
+    setRegSubmitMsg({ type: "", text: "" });
+    const err = validateStudentField("passportPhoto", file, {
+      isEdit: false,
+      hasExistingPhoto: Boolean(studentInfo.passportPhoto)
+    });
+    setRegErrors(prev => ({ ...prev, passportPhoto: err }));
+  };
+
+  const handleEditFieldChange = (e) => {
+    const { name, value } = e.target;
+    const nextValue = (name === "studentPhone" || name === "parentPhone")
+      ? value.replace(/\D/g, "").slice(0, 10)
+      : value;
+
+    const updatedForm = { ...editForm, [name]: nextValue };
+    setEditForm(updatedForm);
+    setEditTouched(prev => ({ ...prev, [name]: true }));
+    setEditSubmitMsg({ type: "", text: "" });
+
+    const clientErr = validateStudentField(name, nextValue, { isEdit: true });
+    setEditErrors(prev => ({ ...prev, [name]: clientErr }));
+
+    if (!clientErr) {
+      triggerBackendFieldCheck("edit", name, nextValue, updatedForm);
+    } else {
+      setEditBackendValid(prev => ({ ...prev, [name]: false }));
+    }
+  };
+
+  const handleEditPhotoChange = (e) => {
+    const file = e.target.files[0] || null;
+    setEditPhoto(file);
+    setEditTouched(prev => ({ ...prev, passportPhoto: true }));
+    setEditSubmitMsg({ type: "", text: "" });
+    const err = validateStudentField("passportPhoto", file, { isEdit: true });
+    setEditErrors(prev => ({ ...prev, passportPhoto: err }));
+  };
+
+  const getFieldStatus = (mode, field) => {
+    const touched = mode === "reg" ? regTouched[field] : editTouched[field];
+    const error = mode === "reg" ? regErrors[field] : editErrors[field];
+    const value = mode === "reg"
+      ? (field === "passportPhoto" ? regPhoto : regForm[field])
+      : (field === "passportPhoto" ? editPhoto : editForm[field]);
+    const backendOk = mode === "reg" ? regBackendValid[field] : editBackendValid[field];
+
+    if (!touched && !value) {
+      return { state: "neutral", message: "" };
+    }
+    if (error) {
+      return { state: "invalid", message: error };
+    }
+    if (value) {
+      const label = VALID_FEEDBACK_LABELS[field] || "Valid";
+      return {
+        state: "valid",
+        message: backendOk ? `${label} (verified)` : label
+      };
+    }
+    return { state: "neutral", message: "" };
+  };
 
   useEffect(() => {
     if (activeTab === "register" && !studentInfo.studentId) {
       axios.get("http://localhost:5000/api/students/next-id")
         .then(res => setNextStudentId(res.data.studentId))
         .catch(err => console.error("Failed to fetch next student ID", err));
-    }
-
-    // Fetch attendance from Google Sheet via Backend
-    if (studentInfo.email) {
-      axios.get(`http://localhost:5000/api/students/attendance/${studentInfo.email}`)
-        .then(res => {
-          setStudentInfo(prev => ({ ...prev, attendance: res.data.attendance }));
-          localStorage.setItem("studentAttendance", res.data.attendance);
-        })
-        .catch(err => console.error("Failed to fetch attendance:", err));
     }
 
     if (activeTab === "messages" && studentInfo.email) {
@@ -56,28 +321,103 @@ const Student_dashboard = () => {
     }
   }, [activeTab, studentInfo.studentId, studentInfo.email]);
 
+  useEffect(() => {
+    if (!studentInfo.email || !studentInfo.rollNumber) return undefined;
+
+    let active = true;
+    let fetching = false;
+    const refreshAttendance = async () => {
+      if (fetching) return;
+      fetching = true;
+      try {
+        const res = await axios.get(
+          `http://localhost:5000/api/students/attendance/${encodeURIComponent(studentInfo.email)}`
+        );
+        if (!active) return;
+        if (typeof res.data.attendance !== "string") {
+          throw new Error("Attendance response is missing a rate.");
+        }
+
+        setStudentInfo(prev => ({ ...prev, attendance: res.data.attendance }));
+        localStorage.setItem("studentAttendance", res.data.attendance);
+        setAttendanceSyncError("");
+      } catch (err) {
+        if (!active) return;
+        console.error("Failed to refresh attendance:", err);
+        setAttendanceSyncError("Attendance could not be refreshed. Showing the last saved rate.");
+      } finally {
+        fetching = false;
+      }
+    };
+
+    refreshAttendance();
+    const intervalId = setInterval(refreshAttendance, 60000);
+    return () => {
+      active = false;
+      clearInterval(intervalId);
+    };
+  }, [studentInfo.email, studentInfo.rollNumber, studentInfo.course]);
+
   const handleRegisterSubmit = async (e) => {
     e.preventDefault();
-    const form = e.target;
-    const formData = new FormData();
+    setRegSubmitMsg({ type: "", text: "" });
 
-    formData.append("name", form.name.value);
-    formData.append("email", form.email.value);
-    formData.append("admissionNo", form.rollNumber.value);
-    formData.append("course", form.course.value);
-    formData.append("semester", form.semester.value);
-    formData.append("mobile", form.studentPhone.value);
-    formData.append("parentPhone", form.parentPhone.value);
-    formData.append("parentEmail", "");
+    const fieldsToValidate = ["name", "email", "rollNumber", "course", "semester", "studentPhone", "parentPhone"];
+    const nextTouched = { passportPhoto: true };
+    const nextErrors = {};
 
-    const photoFile = form.passportPhoto.files[0];
-    if (photoFile) {
-      const maxSize = 2 * 1024 * 1024;
-      if (photoFile.size > maxSize) {
-        alert("Passport photo must be 2MB or smaller. Please choose a smaller image.");
+    fieldsToValidate.forEach((field) => {
+      nextTouched[field] = true;
+      nextErrors[field] = validateStudentField(field, regForm[field], {
+        isEdit: false,
+        hasExistingPhoto: Boolean(studentInfo.passportPhoto)
+      });
+    });
+    nextErrors.passportPhoto = validateStudentField("passportPhoto", regPhoto, {
+      isEdit: false,
+      hasExistingPhoto: Boolean(studentInfo.passportPhoto)
+    });
+
+    setRegTouched(nextTouched);
+    setRegErrors(nextErrors);
+
+    const hasClientError = Object.values(nextErrors).some(Boolean);
+    if (hasClientError) {
+      setRegSubmitMsg({ type: "error", text: "Please correct the highlighted fields before submitting." });
+      return;
+    }
+
+    try {
+      const checkRes = await axios.post("http://localhost:5000/api/students/validate", {
+        name: regForm.name,
+        email: regForm.email,
+        admissionNo: regForm.rollNumber,
+        course: regForm.course,
+        semester: regForm.semester,
+        mobile: regForm.studentPhone,
+        parentPhone: regForm.parentPhone,
+        isEdit: false
+      });
+
+      if (!checkRes.data.valid) {
+        setRegErrors(prev => ({ ...prev, ...checkRes.data.errors }));
+        setRegSubmitMsg({ type: "error", text: "Backend validation failed. Please review the highlighted fields." });
         return;
       }
-      formData.append("photo", photoFile);
+    } catch {
+      // Proceed to main POST which also enforces server validation
+    }
+
+    const formData = new FormData();
+    formData.append("name", regForm.name.trim());
+    formData.append("email", regForm.email.trim().toLowerCase());
+    formData.append("admissionNo", regForm.rollNumber.trim().toUpperCase());
+    formData.append("course", regForm.course);
+    formData.append("semester", regForm.semester);
+    formData.append("mobile", regForm.studentPhone.trim());
+    formData.append("parentPhone", regForm.parentPhone.trim());
+    if (regPhoto) {
+      formData.append("photo", regPhoto);
     }
 
     try {
@@ -85,13 +425,11 @@ const Student_dashboard = () => {
 
       console.log("✅ Response:", res.data);
 
-      // Show saved path to user
       const savedPath = res.data.fullPath;
       const photoUrl = res.data.photoUrl;
 
       alert(`✅ Registration Success!\n\n📁 Saved Path:\n${savedPath}\n\nFace Folder: ✅ Copied!\n\nPhoto URL: ${photoUrl}`);
 
-      // Update localStorage and state
       const newStudent = res.data.student;
       localStorage.setItem("studentId", newStudent.studentId);
       localStorage.setItem("studentRoll", newStudent.admissionNo);
@@ -99,7 +437,6 @@ const Student_dashboard = () => {
       localStorage.setItem("studentSemester", newStudent.semester);
       localStorage.setItem("studentPhone", newStudent.mobile);
       localStorage.setItem("studentParentPhone", newStudent.parentPhone);
-      localStorage.setItem("studentParentEmail", newStudent.parentEmail || "");
       localStorage.setItem("studentName", newStudent.name);
       localStorage.setItem("studentEmail", newStudent.email);
       if (photoUrl) localStorage.setItem("studentPassportPhoto", photoUrl);
@@ -115,7 +452,6 @@ const Student_dashboard = () => {
         semester: newStudent.semester,
         studentPhone: newStudent.mobile,
         parentPhone: newStudent.parentPhone,
-        parentEmail: newStudent.parentEmail || "",
         passportPhoto: photoUrl,
         attendance: "0%"
       }));
@@ -123,32 +459,73 @@ const Student_dashboard = () => {
       setActiveTab("profile");
     } catch (err) {
       console.error("FULL ERROR:", err.response?.data || err.message);
-      alert(err.response?.data?.error || "Registration failed!");
+      if (err.response?.data?.fieldErrors) {
+        setRegErrors(prev => ({ ...prev, ...err.response.data.fieldErrors }));
+      }
+      setRegSubmitMsg({
+        type: "error",
+        text: err.response?.data?.error || "Registration failed!"
+      });
     }
   };
 
   // Handle Edit Profile Submission
   const handleEditSubmit = async (e) => {
     e.preventDefault();
-    const form = e.target;
-    const formData = new FormData();
+    setEditSubmitMsg({ type: "", text: "" });
 
-    formData.append("name", form.name.value);
-    formData.append("admissionNo", form.rollNumber.value);
-    formData.append("course", form.course.value);
-    formData.append("semester", form.semester.value);
-    formData.append("mobile", form.studentPhone.value);
-    formData.append("parentPhone", form.parentPhone.value);
-    formData.append("parentEmail", "");
+    const fieldsToValidate = ["name", "rollNumber", "course", "semester", "studentPhone", "parentPhone"];
+    const nextTouched = { passportPhoto: Boolean(editPhoto) };
+    const nextErrors = {};
 
-    const photoFile = form.passportPhoto.files[0];
-    if (photoFile) {
-      const maxSize = 2 * 1024 * 1024;
-      if (photoFile.size > maxSize) {
-        alert("File size exceeds 2MB limit!");
+    fieldsToValidate.forEach((field) => {
+      nextTouched[field] = true;
+      nextErrors[field] = validateStudentField(field, editForm[field], { isEdit: true });
+    });
+    if (editPhoto) {
+      nextErrors.passportPhoto = validateStudentField("passportPhoto", editPhoto, { isEdit: true });
+    }
+
+    setEditTouched(nextTouched);
+    setEditErrors(nextErrors);
+
+    const hasClientError = Object.values(nextErrors).some(Boolean);
+    if (hasClientError) {
+      setEditSubmitMsg({ type: "error", text: "Please fix the invalid fields before saving." });
+      return;
+    }
+
+    try {
+      const checkRes = await axios.post("http://localhost:5000/api/students/validate", {
+        name: editForm.name,
+        email: studentInfo.email,
+        admissionNo: editForm.rollNumber,
+        course: editForm.course,
+        semester: editForm.semester,
+        mobile: editForm.studentPhone,
+        parentPhone: editForm.parentPhone,
+        isEdit: true,
+        currentEmail: studentInfo.email
+      });
+
+      if (!checkRes.data.valid) {
+        setEditErrors(prev => ({ ...prev, ...checkRes.data.errors }));
+        setEditSubmitMsg({ type: "error", text: "Backend validation failed. Please review the highlighted fields." });
         return;
       }
-      formData.append("photo", photoFile);
+    } catch {
+      // Proceed to main PUT which also enforces server validation
+    }
+
+    const formData = new FormData();
+    formData.append("name", editForm.name.trim());
+    formData.append("admissionNo", editForm.rollNumber.trim().toUpperCase());
+    formData.append("course", editForm.course);
+    formData.append("semester", editForm.semester);
+    formData.append("mobile", editForm.studentPhone.trim());
+    formData.append("parentPhone", editForm.parentPhone.trim());
+    if (editPhoto) {
+      formData.append("photo", editPhoto);
     }
 
     try {
@@ -164,7 +541,6 @@ const Student_dashboard = () => {
       localStorage.setItem("studentSemester", updatedStudent.semester);
       localStorage.setItem("studentPhone", updatedStudent.mobile);
       localStorage.setItem("studentParentPhone", updatedStudent.parentPhone);
-      localStorage.setItem("studentParentEmail", updatedStudent.parentEmail || "");
       if (updatedStudent.photo) localStorage.setItem("studentPassportPhoto", photoUrl);
 
       setStudentInfo(prev => ({
@@ -175,7 +551,6 @@ const Student_dashboard = () => {
         semester: updatedStudent.semester,
         studentPhone: updatedStudent.mobile,
         parentPhone: updatedStudent.parentPhone,
-        parentEmail: updatedStudent.parentEmail || "",
         passportPhoto: photoUrl
       }));
 
@@ -187,58 +562,17 @@ const Student_dashboard = () => {
       setIsEditing(false);
     } catch (err) {
       console.error(err);
-      alert(err.response?.data?.error || "Failed to update profile.");
+      if (err.response?.data?.fieldErrors) {
+        setEditErrors(prev => ({ ...prev, ...err.response.data.fieldErrors }));
+      }
+      setEditSubmitMsg({
+        type: "error",
+        text: err.response?.data?.error || "Failed to update profile."
+      });
     }
   };
 
 
-
-  const SHEET_CONFIG = {
-    "BSc Computer Science": {
-      spreadsheetId: "1UR0Zw643YRMOd8VvXUx8pgrYtcpFI6Y3ycvGNApLUrs",
-      gidMap: [
-        { semesters: [1, 2], gid: 0 },
-        { semesters: [3, 4], gid: 1500646844 },
-        { semesters: [5, 6, 7, 8], gid: 171610451 }
-      ]
-    },
-    "B.Com": {
-      spreadsheetId: "1v7BF_57vWOMl-FVd1Jqky5k20IyzEBWddOGnTOMofko",
-      gidMap: [
-        { semesters: [1, 2], gid: 0 },
-        { semesters: [3, 4], gid: 1500646844 },
-        { semesters: [5, 6, 7, 8], gid: 171610451 }
-      ]
-    },
-    "BFA": {
-      spreadsheetId: "1O_G1mSjX0nUP6mUnbeodyj4-KQRFnMePWLsUn1SGt94",
-      gidMap: [
-        { semesters: [1, 2], gid: 0 },
-        { semesters: [3, 4], gid: 1500646844 },
-        { semesters: [5, 6], gid: 769427752 },
-        { semesters: [7, 8, 9, 10], gid: 779003569 }
-      ]
-    }
-  };
-
-  const getSheetUrl = (course, semester) => {
-    const courseConfig = SHEET_CONFIG[course];
-    if (!courseConfig) return null;
-    const baseUrl = `https://docs.google.com/spreadsheets/d/${courseConfig.spreadsheetId}/edit`;
-    const semNumber = parseInt(semester, 10);
-
-    if (!semester || Number.isNaN(semNumber) || !courseConfig.gidMap?.length) {
-      return `${baseUrl}?usp=sharing`;
-    }
-
-    const mapping = courseConfig.gidMap.find(entry => entry.semesters.includes(semNumber));
-    return mapping ? `${baseUrl}?gid=${mapping.gid}#gid=${mapping.gid}` : `${baseUrl}?usp=sharing`;
-  };
-
-  const getCourseBaseUrl = (course) => {
-    const courseConfig = SHEET_CONFIG[course];
-    return courseConfig ? `https://docs.google.com/spreadsheets/d/${courseConfig.spreadsheetId}/edit?usp=sharing` : null;
-  };
 
   return (
     <div className="student-container">
@@ -306,80 +640,7 @@ const Student_dashboard = () => {
         <main className="student-main">
 
           {activeTab === "rules" && (
-            <div className="rules-tab-container">
-              <div className="rules-tab-header">
-                <h2>📋 Attendance Rules & Guidelines</h2>
-                <p>Please follow these rules to ensure your attendance is marked correctly.</p>
-              </div>
-
-              <div className="rules-grid">
-                {[
-                  { icon: "📁", text: "All attendance records are stored safely in Google Sheets." },
-                  { icon: "⏰", text: "Students detected before 08:45 AM will be marked Present." },
-                  { icon: "🚶", text: "Students detected after 08:45 AM will be marked Late." },
-                  { icon: "❌", text: "If no face is detected, the student will be marked Absent and an email will be sent to parents from parent's email." },
-                  { icon: "📷", text: "Attendance is marked only through the AI face detection camera system." }
-                ].map((rule, index) => (
-                  <div key={index} className="rule-card-item">
-                    <div className="rule-icon-box">{rule.icon}</div>
-                    <div className="rule-text-box">{rule.text}</div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="rules-note">
-                <p><strong>Note:</strong> Ensure you are standing in a well-lit area when the camera is active for best detection results. Parents will receive email notifications for absences.</p>
-              </div>
-
-              <div className="rules-note exam-eligibility-note" style={{ borderLeft: '5px solid var(--student-warning)', background: 'rgba(245, 158, 11, 0.05)', color: '#a16207', borderStyle: 'solid', borderWidth: '1px 1px 1px 5px', borderColor: '#f59e0b', marginTop: '20px' }}>
-                <p style={{ margin: 0, lineHeight: '1.6' }}>
-                  <strong>⚠️ Semester Exam Eligibility:</strong> Students who secure a minimum of <strong>75% attendance</strong> in the aggregate for all the Courses of a semester taken together alone will be allowed to appear for the End Semester Examination. Others shall have to repeat the semester along with the next batch, unless they could make up the shortage of attendance through condonation. However, the award of Grade for attendance in CE shall be made course‐wise.
-                </p>
-              </div>
-
-              <div className="attendance-grading-section" style={{ marginTop: '30px', padding: '25px', background: '#fff', borderRadius: '12px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-                <h3 style={{ fontSize: '20px', color: 'var(--student-gray)', marginBottom: '15px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  📊 Attendance Grading System
-                </h3>
-                <p style={{ color: '#666', fontSize: '15px', marginBottom: '20px', lineHeight: '1.6' }}>
-                  Percentage of attendance shall be calculated at the end of the Semester for each Course individually. The attendance shall be graded as given below:
-                </p>
-                <div className="grading-table-wrapper" style={{ overflowX: 'auto' }}>
-                  <table className="grading-table" style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', minWidth: '400px' }}>
-                    <thead>
-                      <tr style={{ background: 'var(--student-primary)', color: 'var(--student-white)' }}>
-                        <th style={{ padding: '12px 15px', borderRadius: '8px 0 0 8px', fontWeight: '600' }}>% of Attendance</th>
-                        <th style={{ padding: '12px 15px', borderRadius: '0 8px 8px 0', fontWeight: '600', textAlign: 'center' }}>Marks</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {[
-                        { range: "91 - 100", marks: "5" },
-                        { range: "81 - 90", marks: "4" },
-                        { range: "71 - 80", marks: "3" },
-                        { range: "61 - 70", marks: "2" },
-                        { range: "51 - 60", marks: "1" },
-                        { range: "<51", marks: "0" }
-                      ].map((item, idx) => (
-                        <tr key={idx} style={{
-                          borderBottom: '1px solid #eee',
-                          background: idx % 2 === 0 ? 'rgba(107, 74, 58, 0.02)' : 'transparent',
-                          transition: 'background 0.2s'
-                        }}
-                          className="grading-row"
-                        >
-                          <td style={{ padding: '12px 15px', color: '#555', fontWeight: '500' }}>{item.range}</td>
-                          <td style={{ padding: '12px 15px', color: 'var(--student-primary)', fontWeight: 'bold', textAlign: 'center' }}>{item.marks}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                <p style={{ fontSize: '13px', color: '#888', fontStyle: 'italic', marginTop: '15px' }}>
-                  *(Decimals are to be rounded to the next higher whole number)
-                </p>
-              </div>
-            </div>
+            <RulesContent />
           )}
 
           {activeTab === "dashboard" && (
@@ -408,6 +669,17 @@ const Student_dashboard = () => {
                   <div className="stat-info">
                     <h3>{studentInfo.rollNumber ? studentInfo.attendance : "N/A"}</h3>
                     <p>Attendance Rate</p>
+                    {studentInfo.rollNumber && (
+                      <p
+                        role="status"
+                        style={{
+                          color: attendanceSyncError ? "#b91c1c" : "#64748b",
+                          fontSize: "12px"
+                        }}
+                      >
+                        {attendanceSyncError || "Auto-refreshes every minute"}
+                      </p>
+                    )}
                   </div>
                 </div>
 
@@ -423,15 +695,17 @@ const Student_dashboard = () => {
                   >
                     📅 View My Attendance
                   </button>
-                  <button
-                    className="action-btn secondary"
-                    onClick={() => {
-                      setIsEditing(true);
-                      setActiveTab("profile");
-                    }}
-                  >
-                    👤 Edit Profile
-                  </button>
+                  {studentInfo.rollNumber && (
+                    <button
+                      className="action-btn secondary"
+                      onClick={() => {
+                        startEditingProfile();
+                        setActiveTab("profile");
+                      }}
+                    >
+                      👤 Edit Profile
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -443,123 +717,173 @@ const Student_dashboard = () => {
           {activeTab === "register" && (
             <div className="register-student-content">
               <h2>Registration</h2>
+              <p style={{ marginBottom: '20px' }}>Fill out all details below. Fields turn green when valid.</p>
 
-              <form onSubmit={handleRegisterSubmit} style={{ marginTop: '20px', maxWidth: '400px' }}>
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: 'var(--student-gray)' }}>Student ID</label>
+              {regSubmitMsg.text && (
+                <div className={`validation-banner ${regSubmitMsg.type}`}>
+                  {regSubmitMsg.type === "error" ? "⚠️ " : "✓ "}
+                  {regSubmitMsg.text}
+                </div>
+              )}
+
+              <form onSubmit={handleRegisterSubmit} noValidate className="student-validated-form">
+                <div className="validated-field-group">
+                  <label className="validated-label">Student ID</label>
                   <input
                     type="text"
                     name="studentId"
                     value={nextStudentId || "Auto-generating..."}
                     readOnly
-                    style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', backgroundColor: '#f5f5f5', color: '#888', cursor: 'not-allowed' }}
+                    className="validated-input readonly"
                     title="Student ID is automatically generated by the system"
                   />
                 </div>
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: 'var(--student-gray)' }}>Full Name</label>
-                  <input
-                    type="text"
-                    name="name"
-                    defaultValue={studentInfo.name || ""}
-                    required
-                    style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', color: '#000000' }}
-                    placeholder="Enter Full Name"
-                  />
-                </div>
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: 'var(--student-gray)' }}>Email</label>
-                  <input
-                    type="email"
-                    name="email"
-                    defaultValue={studentInfo.email || ""}
-                    required
-                    style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', color: '#000000' }}
-                    placeholder="Enter Email"
-                  />
-                </div>
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: 'var(--student-gray)' }}>Roll Number</label>
-                  <input
-                    type="text"
-                    name="rollNumber"
-                    defaultValue={studentInfo.rollNumber || ""}
-                    required
-                    style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', color: '#000000' }}
-                    placeholder="Enter Roll Number"
-                  />
-                </div>
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: 'var(--student-gray)' }}>Course</label>
-                  <select
-                    name="course"
-                    defaultValue={studentInfo.course || ""}
-                    required
-                    style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', backgroundColor: 'white', color: '#000000', textAlign: 'center', textAlignLast: 'center' }}
-                  >
-                    <option value="" disabled>Select Course</option>
-                    <option value="BSc Computer Science">BSc Computer Science</option>
-                    <option value="B.Com">B.Com</option>
-                    <option value="BFA">BFA</option>
-                  </select>
-                </div>
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: 'var(--student-gray)' }}>Semester</label>
-                  <select
-                    name="semester"
-                    defaultValue={studentInfo.semester || ""}
-                    required
-                    style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', backgroundColor: 'white', color: '#000000', textAlign: 'center', textAlignLast: 'center' }}
-                  >
-                    <option value="" disabled>Select Semester</option>
-                    {["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"].map((sem) => (
-                      <option key={sem} value={sem}>{sem}</option>
-                    ))}
-                  </select>
-                </div>
-                <div style={{ marginBottom: '15px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: 'var(--student-gray)' }}>My Phone Number</label>
-                  <input
-                    type="tel"
-                    name="studentPhone"
-                    defaultValue={studentInfo.studentPhone || ""}
-                    required
-                    maxLength={10}
-                    pattern="[0-9]{10}"
-                    title="Please enter a valid 10-digit phone number"
-                    style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', color: '#000000' }}
-                    placeholder="Enter Your Phone Number"
-                  />
-                </div>
-                <div style={{ marginBottom: '20px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: 'var(--student-gray)' }}>Parent's Phone Number</label>
-                  <input
-                    type="tel"
-                    name="parentPhone"
-                    defaultValue={studentInfo.parentPhone || ""}
-                    required
-                    maxLength={10}
-                    pattern="[0-9]{10}"
-                    title="Please enter a valid 10-digit phone number"
-                    style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', color: '#000000' }}
-                    placeholder="Enter Parent's Phone Number"
-                  />
+
+                {[
+                  { name: "name", label: "Full Name", type: "text", placeholder: "Enter Full Name" },
+                  { name: "email", label: "Email", type: "email", placeholder: "Enter Email" },
+                  { name: "rollNumber", label: "Roll Number", type: "text", placeholder: "Enter Roll Number" }
+                ].map((fieldCfg) => {
+                  const status = getFieldStatus("reg", fieldCfg.name);
+                  return (
+                    <div className="validated-field-group" key={fieldCfg.name}>
+                      <label className="validated-label">{fieldCfg.label} *</label>
+                      <div className="validated-input-wrap">
+                        <input
+                          type={fieldCfg.type}
+                          name={fieldCfg.name}
+                          value={regForm[fieldCfg.name]}
+                          onChange={handleRegFieldChange}
+                          required
+                          className={`validated-input ${status.state}`}
+                          placeholder={fieldCfg.placeholder}
+                        />
+                        {status.state === "valid" && <span className="field-badge valid">✓</span>}
+                        {status.state === "invalid" && <span className="field-badge invalid">✕</span>}
+                      </div>
+                      {status.message && (
+                        <span className={`field-feedback ${status.state}`}>
+                          {status.state === "valid" ? `✓ ${status.message}` : `✕ ${status.message}`}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <div className="validated-field-group">
+                  <label className="validated-label">Course *</label>
+                  {(() => {
+                    const status = getFieldStatus("reg", "course");
+                    return (
+                      <>
+                        <select
+                          name="course"
+                          value={regForm.course}
+                          onChange={handleRegFieldChange}
+                          required
+                          className={`validated-input select-centered ${status.state}`}
+                        >
+                          <option value="" disabled>Select Course</option>
+                          {VALID_COURSES.map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </select>
+                        {status.message && (
+                          <span className={`field-feedback ${status.state}`}>
+                            {status.state === "valid" ? `✓ ${status.message}` : `✕ ${status.message}`}
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
 
-                <div style={{ marginBottom: '20px' }}>
-                  <label style={{ display: 'block', marginBottom: '5px', fontWeight: 'bold', color: 'var(--student-gray)' }}>Passport Photo</label>
-                  <p style={{ fontSize: '13px', color: '#666', marginBottom: '8px', marginTop: '0' }}>
+                <div className="validated-field-group">
+                  <label className="validated-label">Semester *</label>
+                  {(() => {
+                    const status = getFieldStatus("reg", "semester");
+                    return (
+                      <>
+                        <select
+                          name="semester"
+                          value={regForm.semester}
+                          onChange={handleRegFieldChange}
+                          required
+                          className={`validated-input select-centered ${status.state}`}
+                        >
+                          <option value="" disabled>Select Semester</option>
+                          {VALID_SEMESTERS.map((sem) => (
+                            <option key={sem} value={sem}>{sem}</option>
+                          ))}
+                        </select>
+                        {status.message && (
+                          <span className={`field-feedback ${status.state}`}>
+                            {status.state === "valid" ? `✓ ${status.message}` : `✕ ${status.message}`}
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
+                </div>
+
+                {[
+                  { name: "studentPhone", label: "My Phone Number", placeholder: "Enter 10-digit Phone Number" },
+                  { name: "parentPhone", label: "Parent's Phone Number", placeholder: "Enter 10-digit Parent Phone" }
+                ].map((phoneCfg) => {
+                  const status = getFieldStatus("reg", phoneCfg.name);
+                  return (
+                    <div className="validated-field-group" key={phoneCfg.name}>
+                      <label className="validated-label">{phoneCfg.label} *</label>
+                      <div className="validated-input-wrap">
+                        <input
+                          type="tel"
+                          name={phoneCfg.name}
+                          value={regForm[phoneCfg.name]}
+                          onChange={handleRegFieldChange}
+                          required
+                          maxLength={10}
+                          className={`validated-input ${status.state}`}
+                          placeholder={phoneCfg.placeholder}
+                        />
+                        {status.state === "valid" && <span className="field-badge valid">✓</span>}
+                        {status.state === "invalid" && <span className="field-badge invalid">✕</span>}
+                      </div>
+                      {status.message && (
+                        <span className={`field-feedback ${status.state}`}>
+                          {status.state === "valid" ? `✓ ${status.message}` : `✕ ${status.message}`}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+
+                <div className="validated-field-group">
+                  <label className="validated-label">Passport Photo *</label>
+                  <p className="field-hint">
                     * Required: Clear face photo. Max size: 2MB. Formats: JPG, PNG.
                   </p>
-                  <input
-                    type="file"
-                    name="passportPhoto"
-                    accept="image/jpeg, image/png, image/jpg"
-                    required={!studentInfo.passportPhoto}
-                    style={{ width: '100%', padding: '10px', borderRadius: '5px', border: '1px solid #ccc', backgroundColor: 'white', color: '#000000' }}
-                  />
-
+                  {(() => {
+                    const status = getFieldStatus("reg", "passportPhoto");
+                    return (
+                      <>
+                        <input
+                          type="file"
+                          name="passportPhoto"
+                          accept="image/jpeg, image/png, image/jpg"
+                          onChange={handleRegPhotoChange}
+                          required={!studentInfo.passportPhoto}
+                          className={`validated-input file-input ${status.state}`}
+                        />
+                        {status.message && (
+                          <span className={`field-feedback ${status.state}`}>
+                            {status.state === "valid" ? `✓ ${status.message}` : `✕ ${status.message}`}
+                          </span>
+                        )}
+                      </>
+                    );
+                  })()}
                 </div>
+
                 <button type="submit" className="action-btn primary" style={{ width: '100%' }}>Save Details</button>
               </form>
             </div>
@@ -575,7 +899,7 @@ const Student_dashboard = () => {
                     <button
                       className="action-btn primary"
                       onClick={() => {
-                        const url = getSheetUrl(studentInfo.course, studentInfo.semester);
+                        const url = getCourseSheetUrl(studentInfo.course, studentInfo.semester);
                         if (url) window.open(url, '_blank');
                       }}
                       style={{ width: '100%', maxWidth: '320px', padding: '12px', borderRadius: '10px' }}
@@ -602,9 +926,9 @@ const Student_dashboard = () => {
                       style={{ width: '100%', maxWidth: '300px', padding: '10px', borderRadius: '8px', border: '1px solid #ddd', color: 'black', fontSize: '15px', cursor: 'pointer' }}
                     >
                       <option value="">-- Select Course --</option>
-                      <option value={getCourseBaseUrl("BSc Computer Science")}>BSc Computer Science</option>
-                      <option value={getCourseBaseUrl("B.Com")}>B.Com</option>
-                      <option value={getCourseBaseUrl("BFA")}>BFA</option>
+                      {COURSES.map(({ code }) => (
+                        <option key={code} value={getCourseSheetUrl(code)}>{code}</option>
+                      ))}
                     </select>
                   </div>
                 </>
@@ -616,10 +940,10 @@ const Student_dashboard = () => {
             <div className="profile-content">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
                 <h2>My Profile</h2>
-                {!isEditing && (
+                {studentInfo.rollNumber && !isEditing && (
                   <button
                     className="action-btn secondary"
-                    onClick={() => setIsEditing(true)}
+                    onClick={startEditingProfile}
                     style={{ padding: "8px 16px", fontSize: "14px" }}
                   >
                     ✏️ Edit Profile
@@ -629,7 +953,13 @@ const Student_dashboard = () => {
 
               {isEditing ? (
                 <div className="profile-card">
-                  <form onSubmit={handleEditSubmit} className="profile-edit-form">
+                  {editSubmitMsg.text && (
+                    <div className={`validation-banner ${editSubmitMsg.type}`}>
+                      {editSubmitMsg.type === "error" ? "⚠️ " : "✓ "}
+                      {editSubmitMsg.text}
+                    </div>
+                  )}
+                  <form onSubmit={handleEditSubmit} noValidate className="profile-edit-form">
                     <div className="profile-header">
                       <div className="profile-avatar-container" style={{ position: 'relative' }}>
                         {studentInfo.passportPhoto ? (
@@ -642,20 +972,46 @@ const Student_dashboard = () => {
                         <input
                           type="file"
                           name="passportPhoto"
-                          accept="image/*"
-                          style={{ marginTop: "10px", fontSize: "12px", width: "200px" }}
+                          accept="image/jpeg, image/png, image/jpg"
+                          onChange={handleEditPhotoChange}
+                          className={`validated-input file-input ${getFieldStatus("edit", "passportPhoto").state}`}
+                          style={{ marginTop: "10px", fontSize: "12px", width: "220px" }}
                         />
+                        {getFieldStatus("edit", "passportPhoto").message && (
+                          <span className={`field-feedback ${getFieldStatus("edit", "passportPhoto").state}`}>
+                            {getFieldStatus("edit", "passportPhoto").state === "valid"
+                              ? `✓ ${getFieldStatus("edit", "passportPhoto").message}`
+                              : `✕ ${getFieldStatus("edit", "passportPhoto").message}`}
+                          </span>
+                        )}
                       </div>
-                      <div style={{ flex: 1 }}>
-                        <label style={{ display: 'block', fontSize: '12px', color: '#666' }}>Full Name</label>
-                        <input
-                          type="text"
-                          name="name"
-                          defaultValue={studentInfo.name}
-                          required
-                          className="edit-input"
-                          style={{ fontSize: '1.5rem', fontWeight: 'bold', width: '100%', border: '1px solid #ddd', borderRadius: '4px', padding: '5px', color: 'black' }}
-                        />
+                      <div style={{ flex: 1, textAlign: 'left' }}>
+                        <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '4px', fontWeight: '600' }}>Full Name *</label>
+                        {(() => {
+                          const status = getFieldStatus("edit", "name");
+                          return (
+                            <>
+                              <div className="validated-input-wrap">
+                                <input
+                                  type="text"
+                                  name="name"
+                                  value={editForm.name}
+                                  onChange={handleEditFieldChange}
+                                  required
+                                  className={`edit-input validated-input ${status.state}`}
+                                  style={{ fontSize: '1.25rem', fontWeight: 'bold', width: '100%' }}
+                                />
+                                {status.state === "valid" && <span className="field-badge valid">✓</span>}
+                                {status.state === "invalid" && <span className="field-badge invalid">✕</span>}
+                              </div>
+                              {status.message && (
+                                <span className={`field-feedback ${status.state}`}>
+                                  {status.state === "valid" ? `✓ ${status.message}` : `✕ ${status.message}`}
+                                </span>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -668,33 +1024,125 @@ const Student_dashboard = () => {
                         <span className="label">Email:</span>
                         <span className="value">{studentInfo.email} (Read-only)</span>
                       </div>
-                      <div className="detail-row">
+                      <div className="detail-row detail-row-validated">
                         <span className="label">Roll Number:</span>
-                        <input type="text" name="rollNumber" defaultValue={studentInfo.rollNumber} required className="edit-input-field" />
+                        <div className="edit-field-col">
+                          <div className="validated-input-wrap">
+                            <input
+                              type="text"
+                              name="rollNumber"
+                              value={editForm.rollNumber}
+                              onChange={handleEditFieldChange}
+                              required
+                              className={`edit-input-field validated-input ${getFieldStatus("edit", "rollNumber").state}`}
+                            />
+                            {getFieldStatus("edit", "rollNumber").state === "valid" && <span className="field-badge valid">✓</span>}
+                            {getFieldStatus("edit", "rollNumber").state === "invalid" && <span className="field-badge invalid">✕</span>}
+                          </div>
+                          {getFieldStatus("edit", "rollNumber").message && (
+                            <span className={`field-feedback ${getFieldStatus("edit", "rollNumber").state}`}>
+                              {getFieldStatus("edit", "rollNumber").state === "valid"
+                                ? `✓ ${getFieldStatus("edit", "rollNumber").message}`
+                                : `✕ ${getFieldStatus("edit", "rollNumber").message}`}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="detail-row">
+                      <div className="detail-row detail-row-validated">
                         <span className="label">Course:</span>
-                        <select name="course" defaultValue={studentInfo.course} required className="edit-input-field">
-                          <option value="BSc Computer Science">BSc Computer Science</option>
-                          <option value="B.Com">B.Com</option>
-                          <option value="BFA">BFA</option>
-                        </select>
+                        <div className="edit-field-col">
+                          <select
+                            name="course"
+                            value={editForm.course}
+                            onChange={handleEditFieldChange}
+                            required
+                            className={`edit-input-field validated-input ${getFieldStatus("edit", "course").state}`}
+                          >
+                            {VALID_COURSES.map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                          </select>
+                          {getFieldStatus("edit", "course").message && (
+                            <span className={`field-feedback ${getFieldStatus("edit", "course").state}`}>
+                              {getFieldStatus("edit", "course").state === "valid"
+                                ? `✓ ${getFieldStatus("edit", "course").message}`
+                                : `✕ ${getFieldStatus("edit", "course").message}`}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="detail-row">
+                      <div className="detail-row detail-row-validated">
                         <span className="label">Semester:</span>
-                        <select name="semester" defaultValue={studentInfo.semester} required className="edit-input-field">
-                          {["1st", "2nd", "3rd", "4th", "5th", "6th", "7th", "8th", "9th", "10th"].map((sem) => (
-                            <option key={sem} value={sem}>{sem}</option>
-                          ))}
-                        </select>
+                        <div className="edit-field-col">
+                          <select
+                            name="semester"
+                            value={editForm.semester}
+                            onChange={handleEditFieldChange}
+                            required
+                            className={`edit-input-field validated-input ${getFieldStatus("edit", "semester").state}`}
+                          >
+                            {VALID_SEMESTERS.map((sem) => (
+                              <option key={sem} value={sem}>{sem}</option>
+                            ))}
+                          </select>
+                          {getFieldStatus("edit", "semester").message && (
+                            <span className={`field-feedback ${getFieldStatus("edit", "semester").state}`}>
+                              {getFieldStatus("edit", "semester").state === "valid"
+                                ? `✓ ${getFieldStatus("edit", "semester").message}`
+                                : `✕ ${getFieldStatus("edit", "semester").message}`}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="detail-row">
+                      <div className="detail-row detail-row-validated">
                         <span className="label">My Phone:</span>
-                        <input type="tel" name="studentPhone" defaultValue={studentInfo.studentPhone} required pattern="[0-9]{10}" maxLength={10} className="edit-input-field" />
+                        <div className="edit-field-col">
+                          <div className="validated-input-wrap">
+                            <input
+                              type="tel"
+                              name="studentPhone"
+                              value={editForm.studentPhone}
+                              onChange={handleEditFieldChange}
+                              required
+                              maxLength={10}
+                              className={`edit-input-field validated-input ${getFieldStatus("edit", "studentPhone").state}`}
+                            />
+                            {getFieldStatus("edit", "studentPhone").state === "valid" && <span className="field-badge valid">✓</span>}
+                            {getFieldStatus("edit", "studentPhone").state === "invalid" && <span className="field-badge invalid">✕</span>}
+                          </div>
+                          {getFieldStatus("edit", "studentPhone").message && (
+                            <span className={`field-feedback ${getFieldStatus("edit", "studentPhone").state}`}>
+                              {getFieldStatus("edit", "studentPhone").state === "valid"
+                                ? `✓ ${getFieldStatus("edit", "studentPhone").message}`
+                                : `✕ ${getFieldStatus("edit", "studentPhone").message}`}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="detail-row">
+                      <div className="detail-row detail-row-validated">
                         <span className="label">Parent's Phone:</span>
-                        <input type="tel" name="parentPhone" defaultValue={studentInfo.parentPhone} required pattern="[0-9]{10}" maxLength={10} className="edit-input-field" />
+                        <div className="edit-field-col">
+                          <div className="validated-input-wrap">
+                            <input
+                              type="tel"
+                              name="parentPhone"
+                              value={editForm.parentPhone}
+                              onChange={handleEditFieldChange}
+                              required
+                              maxLength={10}
+                              className={`edit-input-field validated-input ${getFieldStatus("edit", "parentPhone").state}`}
+                            />
+                            {getFieldStatus("edit", "parentPhone").state === "valid" && <span className="field-badge valid">✓</span>}
+                            {getFieldStatus("edit", "parentPhone").state === "invalid" && <span className="field-badge invalid">✕</span>}
+                          </div>
+                          {getFieldStatus("edit", "parentPhone").message && (
+                            <span className={`field-feedback ${getFieldStatus("edit", "parentPhone").state}`}>
+                              {getFieldStatus("edit", "parentPhone").state === "valid"
+                                ? `✓ ${getFieldStatus("edit", "parentPhone").message}`
+                                : `✕ ${getFieldStatus("edit", "parentPhone").message}`}
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </div>
 
@@ -743,44 +1191,11 @@ const Student_dashboard = () => {
                     </div>
                     <div className="detail-row">
                       <span className="label">Parent's Phone:</span>
-                      <span className="value" style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                        {studentInfo.parentPhone || "Not Set"}
-                        {studentInfo.parentPhone && (
-                          <a
-                            href={`https://wa.me/91${studentInfo.parentPhone.trim()}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="whatsapp-link"
-                            style={{
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '5px',
-                              background: '#25D366',
-                              color: '#fff',
-                              padding: '4px 10px',
-                              borderRadius: '20px',
-                              textDecoration: 'none',
-                              fontSize: '12px',
-                              fontWeight: '600',
-                              transition: 'background 0.3s'
-                            }}
-                          >
-                            💬 WhatsApp
-                          </a>
-                        )}
-                      </span>
+                      <span className="value">{studentInfo.parentPhone || "Not Set"}</span>
                     </div>
                   </div>
                 </div>
               )}
-            </div>
-          )}
-
-          {activeTab === "courses" && (
-            <div className="courses-content">
-              <h2>My Courses</h2>
-              <p>View and manage your enrolled courses</p>
-              {/* Add courses list here */}
             </div>
           )}
 

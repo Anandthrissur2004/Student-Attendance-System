@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "./Admin_dashboard.css";
+import { COURSES, getCourseSheetUrl } from "../data/courseCatalog";
 
 // PDF and Marks Helpers
 const loadJsPDF = () => {
@@ -63,8 +64,7 @@ const Admin_dashboard = () => {
   const [stats, setStats] = useState({
     totalStudents: 0,
     pendingApprovals: 0,
-    todayAttendance: 0,
-    totalCourses: 3
+    todayAttendance: 0
   });
   const [allStudents, setAllStudents] = useState([]);
 
@@ -126,7 +126,7 @@ const Admin_dashboard = () => {
   const handleSendReply = async (id) => {
     if (!replyText.trim()) return alert("Reply cannot be empty");
     try {
-      const res = await axios.put(`http://127.0.0.1:5000/api/feedback/${id}/reply`, { reply: replyText });
+      await axios.put(`http://127.0.0.1:5000/api/feedback/${id}/reply`, { reply: replyText });
       setFeedbacks(feedbacks.map(f => f._id === id ? { ...f, adminReply: replyText } : f));
       setReplyingTo(null);
       setReplyText("");
@@ -184,10 +184,27 @@ const Admin_dashboard = () => {
   };
 
   useEffect(() => {
-    if (activeTab === "report") {
-      handleSyncAttendance();
-      fetchSavedReports();
-    }
+    if (activeTab !== "report") return;
+    let active = true;
+    const loadReportData = async () => {
+      setIsSyncing(true);
+      try {
+        const [syncRes, reportsRes] = await Promise.all([
+          axios.post("http://127.0.0.1:5000/api/students/sync-attendance"),
+          axios.get("http://127.0.0.1:5000/api/reports")
+        ]);
+        if (active) {
+          setAllStudents(syncRes.data.students);
+          setSavedReports(reportsRes.data);
+        }
+      } catch (err) {
+        console.error("Failed to load report data:", err);
+      } finally {
+        if (active) setIsSyncing(false);
+      }
+    };
+    loadReportData();
+    return () => { active = false; };
   }, [activeTab]);
 
   const filteredStudents = allStudents.filter(student => {
@@ -209,7 +226,7 @@ const Admin_dashboard = () => {
 
       doc.setFont("helvetica", "bold");
       doc.setFontSize(18);
-      doc.text(title || "NISH Student Attendance Report", 14, 20);
+      doc.text(title || "CCE Student Attendance Report", 14, 20);
 
       doc.setFont("helvetica", "normal");
       doc.setFontSize(10);
@@ -229,8 +246,8 @@ const Admin_dashboard = () => {
         ]),
         startY: (course && course !== "All Courses") || (semester && semester !== "All Semesters") ? 38 : 32,
         styles: { fontSize: 9 },
-        headStyles: { fillColor: [107, 74, 58] },
-        alternateRowStyles: { fillColor: [250, 248, 246] }
+        headStyles: { fillColor: [79, 70, 229] },
+        alternateRowStyles: { fillColor: [248, 250, 252] }
       });
 
       const fileSafeTitle = (title || "Attendance_Report").replace(/[^a-zA-Z0-9_]/g, "_");
@@ -242,7 +259,7 @@ const Admin_dashboard = () => {
   };
 
   const handleDownloadPDF = () => {
-    const defaultTitle = `NISH Attendance Report - ${new Date().toISOString().slice(0, 10)}`;
+    const defaultTitle = `CCE Attendance Report - ${new Date().toISOString().slice(0, 10)}`;
     handleDownloadPDFOfData(
       defaultTitle,
       filterCourse || "All Courses",
@@ -302,20 +319,12 @@ const Admin_dashboard = () => {
     }
   };
 
-  const SHEET_LINKS = {
-    "BSc Computer Science": "https://docs.google.com/spreadsheets/d/1UR0Zw643YRMOd8VvXUx8pgrYtcpFI6Y3ycvGNApLUrs/edit",
-    "B.Com": "https://docs.google.com/spreadsheets/d/1v7BF_57vWOMl-FVd1Jqky5k20IyzEBWddOGnTOMofko/edit",
-    "BFA": "https://docs.google.com/spreadsheets/d/1O_G1mSjX0nUP6mUnbeodyj4-KQRFnMePWLsUn1SGt94/edit",
-    "New Spreadsheet": "https://docs.google.com/spreadsheets/d/NEW_SPREADSHEET_ID_HERE/edit"
-  };
-
-
   return (
     <div className="admin-container">
 
       {/* 🔹 Header */}
       <header className="admin-header">
-        <h1 className="admin-logo">NISH - Admin Dashboard</h1>
+        <h1 className="admin-logo">CCE - Admin Dashboard</h1>
         <button onClick={handleLogout} className="logout-btn">
           Logout
         </button>
@@ -533,8 +542,8 @@ const Admin_dashboard = () => {
                     style={{ padding: '10px', borderRadius: '8px', border: '1px solid #ddd', flex: '1', maxWidth: '300px', color: 'black' }}
                   >
                     <option value="" style={{ color: 'black' }}>-- Select Course --</option>
-                    {Object.keys(SHEET_LINKS).map(course => (
-                      <option key={course} value={course}>{course}</option>
+                    {COURSES.map(({ code }) => (
+                      <option key={code} value={code}>{code}</option>
                     ))}
                   </select>
 
@@ -542,8 +551,9 @@ const Admin_dashboard = () => {
                     className="action-btn secondary"
                     disabled={!selectedAttendanceCourse}
                     onClick={() => {
-                      if (selectedAttendanceCourse && SHEET_LINKS[selectedAttendanceCourse]) {
-                        window.open(SHEET_LINKS[selectedAttendanceCourse], '_blank');
+                      const sheetUrl = getCourseSheetUrl(selectedAttendanceCourse);
+                      if (sheetUrl) {
+                        window.open(sheetUrl, "_blank", "noopener,noreferrer");
                       }
                     }}
                     style={{
@@ -590,9 +600,9 @@ const Admin_dashboard = () => {
                     style={{ width: '100%', padding: '10px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '14px', color: 'black' }}
                   >
                     <option value="">All Courses</option>
-                    <option value="BSc Computer Science">BSc Computer Science</option>
-                    <option value="B.Com">B.Com</option>
-                    <option value="BFA">BFA</option>
+                    {COURSES.map(({ code }) => (
+                      <option key={code} value={code}>{code}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -659,7 +669,7 @@ const Admin_dashboard = () => {
                     className="action-btn primary"
                     style={{
                       padding: '10px 20px',
-                      background: 'var(--admin-primary, #6b4a3a)',
+                      background: 'var(--admin-primary, #4f46e5)',
                       color: '#fff',
                       border: 'none',
                       borderRadius: '8px',
@@ -717,7 +727,7 @@ const Admin_dashboard = () => {
                             }}>
                               {pctStr}
                             </td>
-                            <td style={{ padding: '12px 15px', fontWeight: 'bold', color: 'var(--admin-primary, #6b4a3a)' }}>{marks}</td>
+                            <td style={{ padding: '12px 15px', fontWeight: 'bold', color: 'var(--admin-primary, #4f46e5)' }}>{marks}</td>
                           </tr>
                         );
                       })
@@ -760,7 +770,7 @@ const Admin_dashboard = () => {
                             className="action-btn primary"
                             style={{
                               padding: '6px 12px',
-                              background: 'var(--admin-primary, #6b4a3a)',
+                              background: 'var(--admin-primary, #4f46e5)',
                               color: '#fff',
                               border: 'none',
                               borderRadius: '6px',
@@ -803,14 +813,6 @@ const Admin_dashboard = () => {
                   </div>
                 )}
               </div>
-            </div>
-          )}
-
-          {/* Placeholder for other tabs */}
-          {["courses", "settings"].includes(activeTab) && (
-            <div className="placeholder-content">
-              <h2>{activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</h2>
-              <p>This section is under development</p>
             </div>
           )}
 

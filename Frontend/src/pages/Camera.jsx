@@ -1,34 +1,44 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
 import "./Camera.css";
+import { COURSE_CODES, COURSES } from "../data/courseCatalog";
 
 const Camera = () => {
-  const [course, setCourse] = useState("BSc Computer Science");
+  const [course, setCourse] = useState(COURSE_CODES[0] || "");
   const [isCameraRunning, setIsCameraRunning] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [error, setError] = useState("");
   const [statusMsg, setStatusMsg] = useState("");
 
-  const checkCameraStatus = async () => {
-    try {
-      const response = await fetch("http://localhost:5000/api/camera/status");
-      if (response.ok) {
-        const data = await response.json();
-        setIsCameraRunning(data.running);
-      }
-    } catch (err) {
-      console.error("Error checking camera status:", err);
-    }
-  };
-
   useEffect(() => {
-    checkCameraStatus();
+    let active = true;
+    const pollStatus = async () => {
+      try {
+        const response = await fetch("http://localhost:5000/api/camera/status");
+        if (response.ok && active) {
+          const data = await response.json();
+          setIsCameraRunning(data.running);
+          if (data.running && data.course) setCourse(data.course);
+        }
+      } catch (err) {
+        console.error("Error checking camera status:", err);
+      }
+    };
+    pollStatus();
     // Poll status every 3 seconds to keep UI in sync
-    const interval = setInterval(checkCameraStatus, 3000);
-    return () => clearInterval(interval);
+    const interval = setInterval(pollStatus, 3000);
+    return () => {
+      active = false;
+      clearInterval(interval);
+    };
   }, []);
 
   const handleStartCamera = async () => {
+    if (!COURSE_CODES.includes(course)) {
+      setError("Select a valid course before starting the camera.");
+      return;
+    }
+
     setActionLoading(true);
     setError("");
     setStatusMsg("");
@@ -43,6 +53,7 @@ const Camera = () => {
       const data = await response.json();
       if (response.ok) {
         setIsCameraRunning(true);
+        setCourse(data.course);
         setStatusMsg("AI Camera launched successfully! Look at the camera window.");
       } else {
         setError(data.error || "Failed to start AI camera");
@@ -82,7 +93,7 @@ const Camera = () => {
     <div className="camera-page-container">
       {/* 🔹 Top Header */}
       <header className="top-header">
-        <h1 className="logo">NISH</h1>
+        <h1 className="logo">CCE</h1>
       </header>
 
       {/* 🔹 Navbar */}
@@ -119,9 +130,9 @@ const Camera = () => {
                   disabled={isCameraRunning || actionLoading}
                   className="course-select"
                 >
-                  <option value="BSc Computer Science">BSc Computer Science (HI)</option>
-                  <option value="B.Com">Bachelor of Commerce (HI)</option>
-                  <option value="BFA">Bachelor of Fine Arts (HI)</option>
+                  {COURSES.map(({ code }) => (
+                    <option key={code} value={code}>{code}</option>
+                  ))}
                 </select>
               </div>
 
@@ -129,7 +140,7 @@ const Camera = () => {
                 {isCameraRunning ? (
                   <div className="status-badge active">
                     <span className="status-dot"></span>
-                    Camera Live & Active
+                    Camera Live & Active — {course}
                   </div>
                 ) : (
                   <div className="status-badge offline">
@@ -162,7 +173,7 @@ const Camera = () => {
 
       {/* 🔹 Footer */}
       <footer className="footer-home">
-        <p>© 2026 NISH - National Institute of Speech & Hearing</p>
+        <p>© 2026 CCE - Christ College of Engineering</p>
       </footer>
     </div>
   );
