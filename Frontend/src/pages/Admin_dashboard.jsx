@@ -53,6 +53,15 @@ const Admin_dashboard = () => {
   const [isSyncing, setIsSyncing] = useState(false);
   const [savedReports, setSavedReports] = useState([]);
   const [isSavingReport, setIsSavingReport] = useState(false);
+  const [systemUsers, setSystemUsers] = useState([]);
+  const [newUser, setNewUser] = useState({
+    name: "",
+    email: "",
+    password: "",
+    role: "teacher",
+    department: "",
+    subject: ""
+  });
 
   // Handle logout
   const handleLogout = () => {
@@ -207,6 +216,36 @@ const Admin_dashboard = () => {
     return () => { active = false; };
   }, [activeTab]);
 
+  useEffect(() => {
+    if (activeTab !== "users" && activeTab !== "teachers") return;
+    axios.get("http://127.0.0.1:5000/api/auth/users")
+      .then((res) => setSystemUsers(res.data))
+      .catch((err) => console.error("Failed to fetch system users:", err));
+  }, [activeTab]);
+
+  const handleCreateUser = async (event) => {
+    event.preventDefault();
+    try {
+      await axios.post("http://127.0.0.1:5000/api/auth/users", newUser);
+      setNewUser({ name: "", email: "", password: "", role: "teacher", department: "", subject: "" });
+      const res = await axios.get("http://127.0.0.1:5000/api/auth/users");
+      setSystemUsers(res.data);
+      alert("User created successfully!");
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to create user");
+    }
+  };
+
+  const handleDeleteUser = async (id) => {
+    if (!window.confirm("Delete this system user?")) return;
+    try {
+      await axios.delete(`http://127.0.0.1:5000/api/auth/users/${id}`);
+      setSystemUsers((users) => users.filter((user) => user._id !== id));
+    } catch (err) {
+      alert(err.response?.data?.message || "Failed to delete user");
+    }
+  };
+
   const filteredStudents = allStudents.filter(student => {
     const matchesSearch =
       (student.name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -343,12 +382,27 @@ const Admin_dashboard = () => {
             </button>
             <button
               className={`nav-item ${activeTab === "approval" ? "active" : ""}`}
-              onClick={() => {
-                setActiveTab("approval");
-                navigate("/admin/approval");
-              }}
+              onClick={() => setActiveTab("approval")}
             >
               ✅ View Student Approvals
+            </button>
+            <button
+              className={`nav-item ${activeTab === "students" ? "active" : ""}`}
+              onClick={() => setActiveTab("students")}
+            >
+              👥 Manage Students
+            </button>
+            <button
+              className={`nav-item ${activeTab === "teachers" ? "active" : ""}`}
+              onClick={() => setActiveTab("teachers")}
+            >
+              👨‍🏫 Manage Teachers
+            </button>
+            <button
+              className={`nav-item ${activeTab === "users" ? "active" : ""}`}
+              onClick={() => setActiveTab("users")}
+            >
+              🔐 System Users
             </button>
             <button
               className={`nav-item ${activeTab === "attendance" ? "active" : ""}`}
@@ -434,6 +488,100 @@ const Admin_dashboard = () => {
                     <p>No messages found.</p>
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+
+          {activeTab === "students" && (
+            <div className="approval-content">
+              <h2>Manage Students</h2>
+              <p>View and remove student records maintained by the system.</p>
+              <div className="report-table-wrapper" style={{ background: "#fff", padding: "20px", borderRadius: "12px", overflowX: "auto" }}>
+                <table className="report-table" style={{ width: "100%", borderCollapse: "collapse", minWidth: "700px" }}>
+                  <thead>
+                    <tr style={{ background: "#f5f5f5" }}>
+                      {["ID", "Name", "Course", "Semester", "Email", "Status", "Action"].map((heading) => (
+                        <th key={heading} style={{ padding: "12px", textAlign: "left" }}>{heading}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {allStudents.map((student) => (
+                      <tr key={student._id} style={{ borderBottom: "1px solid #eee" }}>
+                        <td style={{ padding: "12px" }}>{student.studentId}</td>
+                        <td style={{ padding: "12px" }}>{student.name}</td>
+                        <td style={{ padding: "12px" }}>{student.course}</td>
+                        <td style={{ padding: "12px" }}>{student.semester}</td>
+                        <td style={{ padding: "12px" }}>{student.email}</td>
+                        <td style={{ padding: "12px" }}>{student.status}</td>
+                        <td style={{ padding: "12px" }}>
+                          <button
+                            className="action-btn secondary"
+                            onClick={() => handleRejectStudent(student._id)}
+                            style={{ padding: "8px 12px", background: "#dc2626", color: "white", border: "none", borderRadius: "6px" }}
+                          >
+                            Remove
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {(activeTab === "teachers" || activeTab === "users") && (
+            <div className="approval-content">
+              <h2>{activeTab === "teachers" ? "Manage Teachers" : "Manage System Users"}</h2>
+              <p>{activeTab === "teachers" ? "Create and maintain teacher accounts and assignments." : "Create and maintain administrator, teacher and student accounts."}</p>
+
+              <form onSubmit={handleCreateUser} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px", background: "#fff", padding: "20px", borderRadius: "12px", marginBottom: "20px" }}>
+                <input required placeholder="Full name" value={newUser.name} onChange={(e) => setNewUser({ ...newUser, name: e.target.value })} style={{ padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }} />
+                <input required type="email" placeholder="Email" value={newUser.email} onChange={(e) => setNewUser({ ...newUser, email: e.target.value })} style={{ padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }} />
+                <input required type="password" placeholder="Temporary password" value={newUser.password} onChange={(e) => setNewUser({ ...newUser, password: e.target.value })} style={{ padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }} />
+                <select value={newUser.role} onChange={(e) => setNewUser({ ...newUser, role: e.target.value })} style={{ padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }}>
+                  {activeTab === "teachers" ? (
+                    <option value="teacher">Teacher</option>
+                  ) : (
+                    <>
+                      <option value="student">Student</option>
+                      <option value="teacher">Teacher</option>
+                      <option value="admin">Admin</option>
+                    </>
+                  )}
+                </select>
+                <input placeholder="Department" value={newUser.department} onChange={(e) => setNewUser({ ...newUser, department: e.target.value })} style={{ padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }} />
+                <input placeholder="Subject" value={newUser.subject} onChange={(e) => setNewUser({ ...newUser, subject: e.target.value })} style={{ padding: "10px", borderRadius: "8px", border: "1px solid #ddd" }} />
+                <button type="submit" className="action-btn primary" style={{ padding: "10px", background: "#2563eb", color: "white", border: "none", borderRadius: "8px" }}>Add User</button>
+              </form>
+
+              <div className="report-table-wrapper" style={{ background: "#fff", padding: "20px", borderRadius: "12px", overflowX: "auto" }}>
+                <table className="report-table" style={{ width: "100%", borderCollapse: "collapse", minWidth: "700px" }}>
+                  <thead>
+                    <tr style={{ background: "#f5f5f5" }}>
+                      {["Name", "Email", "Role", "Department", "Subject", "Action"].map((heading) => (
+                        <th key={heading} style={{ padding: "12px", textAlign: "left" }}>{heading}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {systemUsers
+                      .filter((user) => activeTab === "users" || user.role === "teacher")
+                      .map((user) => (
+                        <tr key={user._id} style={{ borderBottom: "1px solid #eee" }}>
+                          <td style={{ padding: "12px" }}>{user.name}</td>
+                          <td style={{ padding: "12px" }}>{user.email}</td>
+                          <td style={{ padding: "12px" }}>{user.role}</td>
+                          <td style={{ padding: "12px" }}>{user.department || "-"}</td>
+                          <td style={{ padding: "12px" }}>{user.subject || "-"}</td>
+                          <td style={{ padding: "12px" }}>
+                            <button onClick={() => handleDeleteUser(user._id)} style={{ padding: "8px 12px", background: "#dc2626", color: "white", border: "none", borderRadius: "6px" }}>Delete</button>
+                          </td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}

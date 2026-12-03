@@ -10,11 +10,13 @@ const rules = [
   { icon: "📊", title: "Attendance Records", text: "Attendance data is stored in Google Sheets." }
 ];
 
-const assessment = [
-  { component: "Attendance", marks: "8" },
-  { component: "Assignment / Quiz / Course Project", marks: "12" },
-  { component: "Continuous Evaluation Tests", marks: "20" },
-  { component: "Total CAE", marks: "40" }
+const attendanceMarks = [
+  { percentage: "90–100%", marks: "5" },
+  { percentage: "80–89%", marks: "4" },
+  { percentage: "75–79%", marks: "3" },
+  { percentage: "60–74%", marks: "2" },
+  { percentage: "50–59%", marks: "1" },
+  { percentage: "Below 50%", marks: "0" }
 ];
 
 export const RulesContent = () => (
@@ -48,25 +50,26 @@ export const RulesContent = () => (
       </section>
 
       <section className="attendance-marks-section">
-        <h3>📊 Attendance Marks – MCA</h3>
-        <p>
-          The CCE MCA 2026 curriculum specifies <strong>8 marks for attendance</strong> as part of Continuous Assessment Evaluation (CAE).
-        </p>
-        <div className="attendance-table" role="table" aria-label="MCA attendance and continuous assessment marks">
+        <h3>📊 Attendance Marking System (5 Marks)</h3>
+        <div className="attendance-table" role="table" aria-label="Attendance percentage and marks">
           <div className="attendance-table-row attendance-table-header" role="row">
-            <span role="columnheader">Assessment Component</span>
+            <span role="columnheader">Attendance Percentage</span>
             <span role="columnheader">Marks</span>
           </div>
-          {assessment.map((item) => (
+          {attendanceMarks.map((item) => (
             <div
-              key={item.component}
-              className={`attendance-table-row ${item.component === "Total CAE" ? "attendance-table-total" : ""}`}
+              key={item.percentage}
+              className="attendance-table-row"
               role="row"
             >
-              <span role="cell">{item.component}</span>
+              <span role="cell">{item.percentage}</span>
               <span role="cell">{item.marks}</span>
             </div>
           ))}
+          <div className="attendance-table-row attendance-table-total" role="row">
+            <span role="cell">Maximum Mark</span>
+            <span role="cell">5</span>
+          </div>
         </div>
       </section>
     </div>

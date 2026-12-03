@@ -4,7 +4,9 @@ const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
   password: { type: String, required: true },
-  role: { type: String, default: "student" },
+  role: { type: String, enum: ["admin", "teacher", "student"], default: "student" },
+  department: { type: String, default: "" },
+  subject: { type: String, default: "" },
   faceData: Array
 }, { timestamps: true });
 

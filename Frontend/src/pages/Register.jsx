@@ -23,7 +23,7 @@ const Register = () => {
       return;
     }
     if (!emailRegex.test(email)) {
-      setEmailCheckMsg({ text: "Incorrect email", type: "error" });
+      setEmailCheckMsg({ text: "", type: "" });
       return;
     }
     try {

@@ -122,6 +122,84 @@ router.post("/login", async (req, res) => {
       }
     });
 
+    // Manage system users
+    router.get("/users", async (req, res) => {
+      try {
+        const users = await User.find().select("-password").sort({ createdAt: -1 });
+        res.json(users);
+      } catch (err) {
+        res.status(500).json({ message: err.message });
+      }
+    });
+
+    router.post("/users", async (req, res) => {
+      try {
+        const { name, email, password, role = "student", department = "", subject = "" } = req.body;
+        if (!name || !email || !password) {
+          return res.status(400).json({ message: "Name, email and password are required" });
+        }
+        if (!["admin", "teacher", "student"].includes(role)) {
+          return res.status(400).json({ message: "Invalid role" });
+        }
+
+        const lowerEmail = email.toLowerCase();
+        if (await User.findOne({ email: lowerEmail })) {
+          return res.status(400).json({ message: "Email already registered" });
+        }
+
+        const user = await User.create({
+          name,
+          email: lowerEmail,
+          password: await bcrypt.hash(password, 10),
+          role,
+          department,
+          subject
+        });
+        const safeUser = user.toObject();
+        delete safeUser.password;
+        res.status(201).json(safeUser);
+      } catch (err) {
+        res.status(500).json({ message: err.message });
+      }
+    });
+
+    router.put("/users/:id", async (req, res) => {
+      try {
+        const { name, email, role, department, subject, password } = req.body;
+        const updates = {};
+        if (name !== undefined) updates.name = name;
+        if (email !== undefined) updates.email = email.toLowerCase();
+        if (role !== undefined) {
+          if (!["admin", "teacher", "student"].includes(role)) {
+            return res.status(400).json({ message: "Invalid role" });
+          }
+          updates.role = role;
+        }
+        if (department !== undefined) updates.department = department;
+        if (subject !== undefined) updates.subject = subject;
+        if (password) updates.password = await bcrypt.hash(password, 10);
+
+        const user = await User.findByIdAndUpdate(req.params.id, updates, {
+          new: true,
+          runValidators: true
+        }).select("-password");
+        if (!user) return res.status(404).json({ message: "User not found" });
+        res.json(user);
+      } catch (err) {
+        res.status(500).json({ message: err.message });
+      }
+    });
+
+    router.delete("/users/:id", async (req, res) => {
+      try {
+        const user = await User.findByIdAndDelete(req.params.id);
+        if (!user) return res.status(404).json({ message: "User not found" });
+        res.json({ message: "User deleted successfully" });
+      } catch (err) {
+        res.status(500).json({ message: err.message });
+      }
+    });
+
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

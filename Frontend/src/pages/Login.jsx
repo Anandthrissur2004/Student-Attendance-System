@@ -84,6 +84,8 @@ const Login = () => {
       // Redirect based on role
       if (data.user?.role === "admin") {
         navigate("/admin");
+      } else if (data.user?.role === "teacher") {
+        navigate("/teacher");
       } else {
         navigate("/student");
       }

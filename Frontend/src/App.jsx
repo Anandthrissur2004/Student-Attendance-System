@@ -11,6 +11,7 @@ import Student_dashboard from "./pages/Student_dashboard";
 import Approval from "./pages/Approval";
 import Forgot from "./pages/Forgot";
 import Camera from "./pages/Camera";
+import Teacher_dashboard from "./pages/Teacher_dashboard";
 
 const router = createBrowserRouter([
   { path: "/", element: <Home /> },
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
   { path: "/contact", element: <Contact /> },
   { path: "/admin", element: <Admin_dashboard /> },
   { path: "/student", element: <Student_dashboard /> },
+  { path: "/teacher", element: <Teacher_dashboard /> },
   { path: "/admin/approval", element: <Approval /> },
   { path: "/forgot", element: <Forgot /> },
   { path: "/camera", element: <Camera /> }

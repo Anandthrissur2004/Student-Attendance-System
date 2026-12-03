@@ -30,7 +30,7 @@ class FaceAttendanceSystem:
     ATTENDANCE_ABSENT = "Absent"
     VALID_STATUSES = {ATTENDANCE_PRESENT, ATTENDANCE_LATE, ATTENDANCE_ABSENT}
     
-    TIME_CUTOFF = datetime.strptime("08:00", "%H:%M").time()
+    TIME_CUTOFF = datetime.strptime("16:48", "%H:%M").time()
     LATE_DURATION_MINUTES = 3
     TIMEOUT_SECONDS = 3600
     MAX_ROWS = 100
